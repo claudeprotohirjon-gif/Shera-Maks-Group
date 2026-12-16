@@ -239,6 +239,7 @@ async function tg(method, body) {
 async function startBot() {
   await tg('deleteWebhook');
   await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ochish', web_app: { url: WEBAPP } } });
+  await tg('setMyDescription', { description: "SHERA MAKS GROUP MCHJ hisob-kitob boti. Mini appga kirib ishni boshlash uchun START tugmasini bosing." });
   console.log('Telegram bot ishga tushdi');
   let offset = 0;
   for (;;) {
@@ -246,9 +247,14 @@ async function startBot() {
       const r = await tg('getUpdates', { offset, timeout: 30 });
       for (const u of r.result || []) {
         offset = u.update_id + 1;
-        if (u.message) await tg('sendMessage', {
-          chat_id: u.message.chat.id, text: 'SHERA MAKS GROUP MCHJ hisob ilovasi. Kirish uchun tugmani bosing.',
-          reply_markup: { inline_keyboard: [[{ text: 'Ilovani ochish', web_app: { url: WEBAPP } }]] }
+        const m = u.message; if (!m || !m.text) continue;
+        const start = m.text.startsWith('/start');
+        await tg('sendMessage', {
+          chat_id: m.chat.id,
+          text: start
+            ? "Assalomu alaykum! SHERA MAKS GROUP MCHJ hisob-kitob botiga xush kelibsiz.\n\nPastdagi tugmani bosib mini appga kiring va ishni boshlashingiz mumkin: xarajatlarni kiriting, rasm yuboring, ishlar holatini ko'ring.\n\nLogin va parolni boshliqdan oling."
+            : "Ishni davom ettirish uchun tugmani bosing.",
+          reply_markup: { inline_keyboard: [[{ text: 'Mini appni ochish', web_app: { url: WEBAPP } }]] }
         });
       }
     } catch (e) { await new Promise(r => setTimeout(r, 5000)); }
