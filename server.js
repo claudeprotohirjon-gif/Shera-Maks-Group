@@ -98,6 +98,7 @@ async function init() {
 /* ---------- API ---------- */
 const app = express();
 app.use(express.json({ limit: '3mb' }));
+app.use('/.well-known', express.static(path.join(__dirname, 'public', '.well-known'), { dotfiles: 'allow' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.post('/api/login', wrap(async (req, res) => {
