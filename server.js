@@ -237,6 +237,9 @@ async function tg(method, body) {
   return r.json();
 }
 async function startBot() {
+  const me = await tg('getMe');
+  if (!me.ok) { console.error("BOT XATOSI: BOT_TOKEN noto'g'ri yoki eskirgan.", me.description || ''); return; }
+  console.log('Bot topildi: @' + me.result.username);
   await tg('deleteWebhook');
   await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ochish', web_app: { url: WEBAPP } } });
   await tg('setMyDescription', { description: "SHERA MAKS GROUP MCHJ hisob-kitob boti. Mini appga kirib ishni boshlash uchun START tugmasini bosing." });
@@ -245,6 +248,7 @@ async function startBot() {
   for (;;) {
     try {
       const r = await tg('getUpdates', { offset, timeout: 30 });
+      if (!r.ok) { console.error('Telegram xatosi:', r.description); await new Promise(x => setTimeout(x, 5000)); continue; }
       for (const u of r.result || []) {
         offset = u.update_id + 1;
         const m = u.message; if (!m || !m.text) continue;
