@@ -77,12 +77,21 @@ async function init() {
     INSERT INTO settings(key,value) VALUES('firm','SHERA MAKS GROUP MCHJ') ON CONFLICT DO NOTHING;
   `);
   const n = await pool.query('SELECT count(*)::int AS n FROM users');
+  const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
+  const okEnv = l && p && p.length >= 6;
   if (n.rows[0].n === 0) {
-    const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
-    if (l && p && p.length >= 6) {
+    if (okEnv) {
       await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role) VALUES($1,$2,'Boshliq','Direktor','boss')", [l, hashPass(p)]);
       console.log('Boshliq akkaunti yaratildi:', l);
     } else console.warn('DIQQAT: BOSS_LOGIN va BOSS_PASSWORD (kamida 6 belgi) kiritilmagan, boshliq yaratilmadi.');
+  } else if (process.env.BOSS_RESET === 'true') {
+    if (!okEnv) console.warn('BOSS_RESET: BOSS_LOGIN va BOSS_PASSWORD (kamida 6 belgi) kerak.');
+    else {
+      const ex = await pool.query('SELECT id FROM users WHERE login=$1', [l]);
+      if (ex.rows[0]) await pool.query("UPDATE users SET pass_hash=$1, role='boss', active=TRUE WHERE id=$2", [hashPass(p), ex.rows[0].id]);
+      else await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role) VALUES($1,$2,'Boshliq','Direktor','boss')", [l, hashPass(p)]);
+      console.log("Boshliq paroli tiklandi. Login:", l, "| Endi Variables'dan BOSS_RESET ni o'chiring.");
+    }
   }
 }
 
