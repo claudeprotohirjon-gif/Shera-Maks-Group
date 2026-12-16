@@ -11,14 +11,14 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{
-  --bg:#e9ecee; --card:#ffffff; --text:#1c262b; --muted:#66757e; --line:#d6dce0;
+  --bg:#f5f7f9; --card:#ffffff; --text:#1c262b; --muted:#66757e; --line:#d6dce0;
   --steel:#263238; --steel-2:#37474f; --hi:#ffc400; --hi-d:#e0a800; --brick:#c8553d;
   --ok:#2e7d4f; --danger:#c62828; --seg-off:#dde2e5;
   --font:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --font-d:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#12181b;--card:#1b2428;--text:#e7ecee;--muted:#8a9aa3;--line:#2b373d;--seg-off:#2b373d;--steel:#0d1214}
+  :root{--bg:#1a2328;--card:#232f35;--text:#e7ecee;--muted:#8a9aa3;--line:#2b373d;--seg-off:#2b373d;--steel:#0d1214}
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -144,7 +144,7 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 .toast.show{opacity:1}
 .hide{display:none!important}
 .locked header,.locked main,.locked nav,.locked .fab{display:none}
-.login{position:fixed;inset:0;z-index:80;background:var(--steel);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.login{position:fixed;inset:0;z-index:80;background-color:var(--bg);background-image:linear-gradient(rgba(120,140,150,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(120,140,150,.14) 1px,transparent 1px);background-size:26px 26px;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .login .box{background:var(--card);border-radius:18px;padding:24px 20px;width:100%;max-width:380px;position:relative;overflow:hidden}
 .login .box::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(-45deg,var(--hi) 0 14px,var(--steel) 14px 28px)}
 .login h1{font-family:var(--font-d);font-size:32px;line-height:1.05;margin:10px 0 4px}
