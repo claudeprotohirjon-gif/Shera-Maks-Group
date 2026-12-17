@@ -53,6 +53,8 @@ const M = {
   buyphoto:  { uz: "Rasm qo'shing (chek yoki olingan narsa)", ru: 'Добавьте фото (чек или купленный товар)', en: 'Add a photo (receipt or the item)' },
   buyloc:    { uz: "Joylashuvni qo'shing yoki manzilni yozing", ru: 'Добавьте местоположение или впишите адрес', en: 'Add the location or type the address' },
   badloc:    { uz: "Joylashuv noto'g'ri", ru: 'Неверное местоположение', en: 'Invalid location' },
+  tgnolink:  { uz: "Avval Telegramni ulang", ru: 'Сначала подключите Telegram', en: 'Connect Telegram first' },
+  tgnobot:   { uz: "Telegram bot hozir ishlamayapti", ru: 'Telegram-бот сейчас не работает', en: 'The Telegram bot is not running right now' },
   tgbad:     { uz: "Telegram ma'lumoti noto'g'ri", ru: 'Неверные данные Telegram', en: 'Invalid Telegram data' }
 };
 const langHdr = req => { const l = String(req.headers['x-lang'] || '').slice(0, 2).toLowerCase(); return LANGS.includes(l) ? l : ''; };
@@ -88,6 +90,7 @@ const safeEq = (a, b) => crypto.timingSafeEqual(
 /* ---------- Yordamchilar ---------- */
 const ROLES = ['boss', 'foreman', 'worker'];
 const LOGIN_RE = /^[a-z0-9._-]{3,40}$/;
+let BOT_USER = '';
 const pub = u => ({ id: u.id, login: u.login, full_name: u.full_name, position: u.position, role: u.role, active: u.active, tg: !!u.tg_id });
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { console.error(e); fail(req, res, 500, 'server'); });
@@ -162,6 +165,12 @@ async function init() {
       type TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}', seen BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ DEFAULT now());
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tg_codes(
+      code TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ DEFAULT now());
+  `);
+  await pool.query("DELETE FROM tg_codes WHERE created_at < now() - interval '1 day'");
   await pool.query("DELETE FROM notifications WHERE created_at < now() - interval '60 days'");
   // Ro'yxatdan o'tish faqat boshliq bergan kod bilan. Birinchi marta tasodifiy 6 xonali kod beriladi; boshliq Profilda o'zgartiradi (bo'sh = yopiq)
   await pool.query("INSERT INTO settings(key,value) VALUES('reg_code','') ON CONFLICT DO NOTHING");
@@ -313,7 +322,7 @@ app.get('/api/data', wrap(async (req, res) => {
     { req_pending: rq.rows.filter(r => r.object_id === o.id && r.status === 'pending').length }));
   const orphan = Object.assign(sum(null), jobs(null));
   const out = { me: pub(me), firm: await getSetting('firm'), objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
-    expenses: ex.rows, works: w.rows, requests: rq.rows, users: [], notifs: await notifList(me.id), tg_bot: !!BOT };
+    expenses: ex.rows, works: w.rows, requests: rq.rows, users: [], notifs: await notifList(me.id), tg_bot: !!BOT, tg_user: BOT_USER };
   if (me.role === 'boss') {
     out.users = (await pool.query('SELECT id,login,full_name,position,role,active FROM users ORDER BY id')).rows.map(pub);
     out.reg_code = await getSetting('reg_code');
@@ -341,6 +350,29 @@ app.post('/api/tg/link', wrap(async (req, res) => {
   const id = tgUserId((req.body || {}).initData);
   if (!id) return bad(req, res, 'tgbad');
   await pool.query('UPDATE users SET tg_id=$1 WHERE id=$2', [id, req.user.id]); res.json({ ok: true });
+}));
+
+// Oddiy brauzer yoki o'rnatilgan ilovadan Telegramga ulash: bir martalik havola, botda /start bosiladi
+app.post('/api/tg/code', wrap(async (req, res) => {
+  if (!BOT || !BOT_USER) return bad(req, res, 'tgnobot');
+  await pool.query('DELETE FROM tg_codes WHERE user_id=$1 OR created_at < now() - interval \'1 hour\'', [req.user.id]);
+  const code = crypto.randomBytes(12).toString('hex');
+  await pool.query('INSERT INTO tg_codes(code,user_id) VALUES($1,$2)', [code, req.user.id]);
+  res.json({ url: 'https://t.me/' + BOT_USER + '?start=link_' + code });
+}));
+const TEST_TEXT = {
+  uz: "\u{1F514} Sinov xabari\nTelegram orqali bildirishnomalar ishlayapti. Zayavka va xabarlar shu yerga keladi.",
+  ru: "\u{1F514} Тестовое сообщение\nУведомления через Telegram работают. Заявки и сообщения будут приходить сюда.",
+  en: "\u{1F514} Test message\nTelegram notifications are working. Requests and updates will arrive here."
+};
+app.post('/api/tg/test', wrap(async (req, res) => {
+  if (!BOT) return bad(req, res, 'tgnobot');
+  const u = (await pool.query('SELECT tg_id, lang FROM users WHERE id=$1', [req.user.id])).rows[0];
+  if (!u || !u.tg_id) return bad(req, res, 'tgnolink');
+  const l = LANGS.includes(u.lang) ? u.lang : 'uz';
+  const j = await tg('sendMessage', { chat_id: Number(u.tg_id), text: TEST_TEXT[l] });
+  if (!j.ok) { console.error('Sinov xabari yuborilmadi:', j.description); return bad(req, res, 'tgnolink'); }
+  res.json({ ok: true });
 }));
 
 app.get('/api/photo/:id', wrap(async (req, res) => {
@@ -547,16 +579,22 @@ const BOT_TEXT = {
   uz: {
     start: "Assalomu alaykum! SHERA MAKS GROUP MCHJ hisob-kitob botiga xush kelibsiz.\n\nPastdagi tugmani bosib mini appga kiring va ishni boshlashingiz mumkin: obyektlar bo'yicha xarajatlarni kiriting, rasm yuboring, ishlar holatini ko'ring, zayavka yuboring.\n\nLogin va parolingiz bo'lmasa, ilovada \"Ro'yxatdan o'tish\" ni bosing va boshliqdan kod so'rang.",
     more: 'Ishni davom ettirish uchun tugmani bosing.', btn: 'Mini appni ochish',
+    linkok: "\u2705 Telegram ulandi. Endi zayavkalar va xabarlar telefoningizga shu yerga, Telegram ovozi bilan keladi.",
+    linkbad: "Havola eskirgan. Ilovada Profil bo'limidan \"Telegramga ulash\" tugmasini qaytadan bosing.",
     desc: "SHERA MAKS GROUP MCHJ hisob-kitob boti. Mini appga kirib ishni boshlash uchun START tugmasini bosing."
   },
   ru: {
     start: "Здравствуйте! Добро пожаловать в бот учёта SHERA MAKS GROUP MCHJ.\n\nНажмите кнопку ниже, откройте мини-приложение и начинайте работу: вносите расходы по объектам, прикрепляйте фото, смотрите состояние работ, отправляйте заявки.\n\nЕсли у вас ещё нет логина и пароля, нажмите в приложении «Регистрация» и спросите код у руководителя.",
     more: 'Нажмите кнопку, чтобы продолжить работу.', btn: 'Открыть мини-приложение',
+    linkok: "\u2705 Telegram подключён. Теперь заявки и сообщения будут приходить на телефон сюда, со звуком Telegram.",
+    linkbad: "Ссылка устарела. В приложении откройте «Профиль» и нажмите «Подключить Telegram» ещё раз.",
     desc: "Бот учёта SHERA MAKS GROUP MCHJ. Нажмите START, откройте мини-приложение и начинайте работу."
   },
   en: {
     start: "Hello! Welcome to the SHERA MAKS GROUP MCHJ accounting bot.\n\nTap the button below to open the mini app and get started: add expenses per site, attach photos, check job progress, send purchase requests.\n\nIf you do not have a login yet, tap \"Create an account\" in the app and ask your boss for the code.",
     more: 'Tap the button to continue.', btn: 'Open mini app',
+    linkok: "\u2705 Telegram connected. Requests and updates will now arrive here on your phone, with the Telegram sound.",
+    linkbad: "This link has expired. In the app, open Profile and tap \"Connect Telegram\" again.",
     desc: "SHERA MAKS GROUP MCHJ accounting bot. Tap START and open the mini app to begin."
   }
 };
@@ -566,10 +604,22 @@ async function tg(method, body) {
   const r = await fetch(`${TG_API}/bot${BOT}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   return r.json();
 }
+// Xodim saytdagi "Telegramga ulash" tugmasini bosib, botda START bosganda: hisob shu Telegramga ulanadi
+async function linkFromBot(m, code, B) {
+  const r = await pool.query("SELECT c.user_id, u.lang FROM tg_codes c JOIN users u ON u.id=c.user_id WHERE c.code=$1 AND c.created_at > now() - interval '15 minutes' AND u.active", [code]);
+  const row = r.rows[0];
+  await pool.query('DELETE FROM tg_codes WHERE code=$1', [code]);
+  const kb = { inline_keyboard: [[{ text: B.btn, web_app: { url: WEBAPP } }]] };
+  if (!row) return tg('sendMessage', { chat_id: m.chat.id, text: B.linkbad, reply_markup: kb });
+  await pool.query('UPDATE users SET tg_id=$1 WHERE id=$2', [m.chat.id, row.user_id]);
+  const l = LANGS.includes(row.lang) ? row.lang : 'uz';
+  return tg('sendMessage', { chat_id: m.chat.id, text: BOT_TEXT[l].linkok, reply_markup: { inline_keyboard: [[{ text: BOT_TEXT[l].btn, web_app: { url: WEBAPP } }]] } });
+}
 async function startBot() {
   const me = await tg('getMe');
   if (!me.ok) { console.error("BOT XATOSI: BOT_TOKEN noto'g'ri yoki eskirgan.", me.description || ''); return; }
-  console.log('Bot topildi: @' + me.result.username);
+  BOT_USER = me.result.username || '';
+  console.log('Bot topildi: @' + BOT_USER);
   await tg('deleteWebhook');
   await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'SHERA MAKS', web_app: { url: WEBAPP } } });
   await tg('setMyDescription', { description: BOT_TEXT.uz.desc });
@@ -584,6 +634,8 @@ async function startBot() {
         offset = u.update_id + 1;
         const m = u.message; if (!m || !m.text || m.chat.type !== 'private') continue;
         const B = BOT_TEXT[botLang(m)];
+        const lk = /^\/start link_([A-Za-z0-9]{8,64})\s*$/.exec(m.text);
+        if (lk) { await linkFromBot(m, lk[1], B); continue; }
         await tg('sendMessage', {
           chat_id: m.chat.id,
           text: m.text.startsWith('/start') ? B.start : B.more,
