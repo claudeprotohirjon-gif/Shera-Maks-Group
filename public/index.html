@@ -161,10 +161,28 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 .tag.off{color:var(--danger);border-color:var(--danger)}
 .chk{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
 .chk input{width:22px;height:22px;accent-color:var(--brick)}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.toprow small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.langs{display:flex;gap:6px;flex:none}
+.langs button{padding:6px 11px;min-height:34px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid currentColor;opacity:.85}
+.langs button.on{background:var(--hi);border-color:var(--hi);color:#1c1c1c;opacity:1}
+.top .langs{color:#cfd8dc}
+.login .langs{color:var(--muted);margin-top:2px}
+.settings .langs{color:var(--muted);flex-wrap:wrap}
+.login .langs{flex-wrap:wrap}
+.linkbtn{display:block;width:100%;margin-top:12px;padding:10px;color:var(--muted);text-decoration:underline;text-align:center;font-size:15px}
+.note{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--hi);border-radius:14px;padding:14px;margin-bottom:12px}
+.note .code{font-family:var(--font-d);font-weight:700;font-size:30px;letter-spacing:3px;display:block;margin:2px 0 6px}
+.note p{color:var(--muted);font-size:14px;margin:0 0 10px}
+.codeline{display:flex;gap:8px}.codeline input{flex:1;min-width:0;padding:12px 13px;border-radius:11px;border:1px solid var(--line);background:var(--bg);font-family:var(--font-d);font-size:22px;letter-spacing:2px}
+.codeline .btn{flex:none;padding:12px 14px}
+.nav-i{display:block}
+.stat .val{font-size:24px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px}
+.stat .val small{white-space:nowrap;margin-left:0}
 </style>
 </head>
 <body class="locked">
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="90 40 460 460"><rect x="90" y="40" width="460" height="460" rx="96" fill="#263238" stroke="#ffc400" stroke-width="14"/>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="82 32 476 476"><rect x="90" y="40" width="460" height="460" rx="96" fill="#263238" stroke="#ffc400" stroke-width="14"/>
 <line x1="236" y1="76" x2="470" y2="137" stroke="#ffc400" stroke-width="3"/>
 <line x1="236" y1="76" x2="140" y2="137" stroke="#ffc400" stroke-width="3"/>
 <rect x="120" y="462" width="410" height="10" rx="5" fill="#ffc400"/>
@@ -183,37 +201,58 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 </symbol></svg>
 
 <div class="login" id="login">
-  <form class="box" id="loginForm" autocomplete="on">
-    <svg class="lg" role="img" aria-label="SHERA MAKS GROUP logotipi"><use href="#logo"/></svg>
-    <h1>SHERA MAKS GROUP MCHJ</h1>
-    <p>Hisob-kitob tizimiga kirish</p>
-    <div class="f"><label for="lLogin">Login</label><input id="lLogin" name="username" autocomplete="username" autocapitalize="none" required></div>
-    <div class="f"><label for="lPass">Parol</label><input id="lPass" name="password" type="password" autocomplete="current-password" required></div>
-    <div class="err" id="lErr"></div>
-    <button class="btn main" style="width:100%" type="submit">Kirish</button>
-  </form>
+  <div class="box">
+    <div class="langs" id="loginLangs"></div>
+    <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
+    <h1 id="loginFirm">SHERA MAKS GROUP MCHJ</h1>
+
+    <form id="loginForm" autocomplete="on">
+      <p data-i18n="login_sub"></p>
+      <div class="f"><label for="lLogin" data-i18n="login"></label><input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+      <div class="f"><label for="lPass" data-i18n="password"></label><input id="lPass" name="password" type="password" autocomplete="current-password" required></div>
+      <div class="err" id="lErr"></div>
+      <button class="btn main" style="width:100%" type="submit" data-i18n="btn_login"></button>
+      <button type="button" class="linkbtn hide" id="toReg" data-i18n="reg_link"></button>
+    </form>
+
+    <form id="regForm" class="hide" autocomplete="off">
+      <p data-i18n="reg_sub"></p>
+      <div class="f"><label for="rName" data-i18n="full_name"></label><input id="rName" maxlength="80" autocomplete="name" required></div>
+      <div class="f"><label for="rPos" data-i18n="position_opt"></label><input id="rPos" maxlength="60"></div>
+      <div class="f"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph" required></div>
+      <div class="f"><label for="rLogin" data-i18n="login_new"></label><input id="rLogin" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+      <div class="f"><label for="rPass" data-i18n="pass_new"></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required></div>
+      <div class="f"><label for="rPass2" data-i18n="pass_repeat"></label><input id="rPass2" type="password" autocomplete="new-password" minlength="6" required></div>
+      <label class="chk"><input type="checkbox" id="rShow"><span data-i18n="pass_show"></span></label>
+      <div class="err" id="rErr"></div>
+      <button class="btn main" style="width:100%" type="submit" data-i18n="btn_register"></button>
+      <button type="button" class="linkbtn" id="toLogin" data-i18n="back_login"></button>
+    </form>
+  </div>
 </div>
 
 <header class="top">
-  <div class="wrap brand">
-    <svg class="lg" role="img" aria-label="Logotip"><use href="#logo"/></svg>
-    <div><small id="hello">Xush kelibsiz</small>
-    <h1 id="firmName">SHERA MAKS GROUP MCHJ</h1></div>
+  <div class="wrap">
+    <div class="toprow"><small id="hello"></small><div class="langs" id="topLangs"></div></div>
+    <div class="brand">
+      <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
+      <h1 id="firmName">SHERA MAKS GROUP MCHJ</h1>
+    </div>
   </div>
 </header>
 
 <main id="view"></main>
 
 <button class="fab" id="fab" data-act="add">
-  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="fabText">Xarajat qo'shish</span>
+  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="fabText"></span>
 </button>
 
 <nav>
-  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Bosh sahifa</button>
-  <button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Xarajatlar</button>
-  <button data-tab="work"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>Ishlar</button>
-  <button data-tab="team" id="teamBtn"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg>Xodimlar</button>
-  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Profil</button>
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="nav_home"></span></button>
+  <button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i18n="nav_exp"></span></button>
+  <button data-tab="work"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span data-i18n="nav_work"></span></button>
+  <button data-tab="team" id="teamBtn"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg><span data-i18n="nav_team"></span></button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span data-i18n="nav_prof"></span></button>
 </nav>
 
 <div class="back" id="back"><div class="sheet" id="sheet"></div></div>
@@ -223,73 +262,283 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 <script>
 (function(){
 "use strict";
+var T = {
+uz: {
+  months: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
+  days: ['Yak','Du','Se','Chor','Pay','Ju','Sha'],
+  welcome: "Xush kelibsiz", login_sub: "Hisob-kitob tizimiga kirish", login: "Login", password: "Parol", btn_login: "Kirish",
+  reg_link: "Ro'yxatdan o'tish", reg_sub: "Login va parolni o'zingiz tanlang", full_name: "Ism familiya",
+  position_opt: "Lavozimingiz (ixtiyoriy)", reg_code: "Ro'yxatdan o'tish kodi", reg_code_ph: "Kodni boshliqdan oling",
+  login_new: "Login o'ylab toping (lotin harflari, raqam)", pass_new: "Parol o'ylab toping (kamida 6 belgi)", pass_repeat: "Parolni takrorlang",
+  pass_show: "Parolni ko'rsatish", btn_register: "Ro'yxatdan o'tish", back_login: "Kirish sahifasiga qaytish", pass_mismatch: "Parollar bir xil emas",
+  need_login: "Login yozing",
+  nav_home: "Bosh sahifa", nav_exp: "Xarajatlar", nav_work: "Ishlar", nav_team: "Xodimlar", nav_prof: "Profil",
+  fab_exp: "Xarajat qo'shish", fab_work: "Ish qo'shish", fab_user: "Xodim qo'shish", cur: "so'm",
+  total_spent: "Jami sarflangan", my_spent: "Siz kiritgan xarajatlar", done_total: "Umumiy bajarilgan", jobs_n: "{n} ta ish",
+  today_exp: "Bugungi xarajat", today_items: "Bugun olingan narsa", unit_cnt: "ta", last7: "Oxirgi 7 kun", last_exp: "Oxirgi xarajatlar", all: "Hammasi",
+  no_exp_t: "Hali xarajat yo'q", no_exp_d: "Xarajatlar bo'limida birinchi xaridni qo'shing.", jobs_status: "Ishlar holati",
+  no_work_t: "Hali ish qo'shilmagan", no_work_home: "Prorab yoki boshliq Ishlar bo'limida ish qo'shadi.",
+  no_work_ex: "Masalan: \"Poydevor\", \"Devor terish\", \"Tom yopish\".",
+  search_ph: "Qidirish: sement, g'isht, ism...", f_today: "Bugun", f_week: "7 kun", f_month: "Shu oy",
+  records_n: "{n} ta yozuv", sum_total: "Jami", nothing: "Hech narsa topilmadi", nothing_d: "Sariq tugma bilan yangi xarajat qo'shing.",
+  today: "Bugun", yesterday: "Kecha", dfmt: "{d}-{m}", percent_aria: "foiz",
+  team_none: "Xodimlar yo'q", role_boss: "Boshliq", role_foreman: "Prorab", role_worker: "Xodim", login_lbl: "login: ", disabled: "o'chirilgan",
+  team_code_d: "Xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, shu kod bilan o'zi kiradi.",
+  team_code_off: "Ro'yxatdan o'tish yopiq. Profil bo'limida kod yarating.", change: "O'zgartirish",
+  firm_name: "Firma nomi", save: "Saqlash", saved: "Saqlandi", pass_change: "Parolni almashtirish", pass_old: "Eski parol",
+  pass_new2: "Yangi parol (kamida 6 belgi)", pass_btn: "Almashtirish", pass_done: "Parol almashtirildi", logout: "Chiqish", language: "Til",
+  code_box_d: "Xodimlar o'zi ro'yxatdan o'tishi uchun shu kodni ularga ayting. Bo'sh qoldirsangiz, ro'yxatdan o'tish yopiladi.",
+  code_gen: "Yangi kod", code_ph: "Bo'sh = yopiq",
+  exp_new: "Yangi xarajat", exp_edit: "Xarajatni tahrirlash", exp_what: "Nima olindi", exp_what_ph: "Masalan: Sement M400",
+  qty: "Miqdori", qty_ph: "50 qop", date: "Sana", sum_lbl: "Necha pul ketdi (so'm)", note_opt: "Izoh (ixtiyoriy)",
+  note_ph: "Kimdan olindi, qayerga ishlatiladi...", photo_lbl: "Rasm (chek yoki olingan narsa)", photo_btn: "Rasm olish yoki tanlash",
+  photo_rm: "Rasmni olib tashlash", photo_err: "Rasmni o'qib bo'lmadi", cancel: "Bekor",
+  d_sum: "Summa", d_by: "Kiritdi", d_note: "Izoh", del: "O'chirish", edit: "Tahrirlash", close: "Yopish",
+  enter_what: "Nima olinganini yozing", enter_sum: "Summani kiriting", del_exp_q: "Bu xarajat o'chirilsinmi?", deleted: "O'chirildi",
+  work_new: "Yangi ish", work_edit: "Ishni yangilash", work_name: "Ish nomi", work_name_ph: "Masalan: Poydevor quyish",
+  work_note_ph: "Nima qilindi, nima qoldi...", work_done: "Qancha bajarildi", enter_work: "Ish nomini yozing", del_work_q: "Bu ish o'chirilsinmi?",
+  user_new: "Yangi xodim", user_edit: "Xodimni tahrirlash", user_pos: "Lavozimi (masalan: usta, haydovchi, omborchi)",
+  user_role: "Kirish darajasi", user_login: "Login (lotin harflari, raqam)", user_pass_new: "Parol (kamida 6 belgi)",
+  user_pass_edit: "Yangi parol (o'zgartirmasangiz bo'sh qoldiring)", user_active: "Kirishi mumkin", enter_name: "Ism familiyani yozing",
+  del_user_q: "Bu xodim o'chirilsinmi? Uning kiritgan xarajatlari qoladi.",
+  net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi"
+},
+ru: {
+  months: ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
+  days: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],
+  welcome: "Добро пожаловать", login_sub: "Вход в систему учёта", login: "Логин", password: "Пароль", btn_login: "Войти",
+  reg_link: "Регистрация", reg_sub: "Придумайте себе логин и пароль", full_name: "Имя и фамилия",
+  position_opt: "Ваша должность (необязательно)", reg_code: "Код регистрации", reg_code_ph: "Получите код у руководителя",
+  login_new: "Придумайте логин (латинские буквы, цифры)", pass_new: "Придумайте пароль (не короче 6 символов)", pass_repeat: "Повторите пароль",
+  pass_show: "Показать пароль", btn_register: "Зарегистрироваться", back_login: "Назад ко входу", pass_mismatch: "Пароли не совпадают",
+  need_login: "Введите логин",
+  nav_home: "Главная", nav_exp: "Расходы", nav_work: "Работы", nav_team: "Сотрудники", nav_prof: "Профиль",
+  fab_exp: "Добавить расход", fab_work: "Добавить работу", fab_user: "Добавить сотрудника", cur: "сум",
+  total_spent: "Всего потрачено", my_spent: "Внесённые вами расходы", done_total: "Выполнено в целом", jobs_n: "работ: {n}",
+  today_exp: "Расходы за сегодня", today_items: "Куплено сегодня", unit_cnt: "шт.", last7: "Последние 7 дней", last_exp: "Последние расходы", all: "Все",
+  no_exp_t: "Расходов пока нет", no_exp_d: "Добавьте первую покупку в разделе «Расходы».", jobs_status: "Состояние работ",
+  no_work_t: "Работ пока нет", no_work_home: "Прораб или руководитель добавит работы в разделе «Работы».",
+  no_work_ex: "Например: «Фундамент», «Кладка стен», «Кровля».",
+  search_ph: "Поиск: цемент, кирпич, имя...", f_today: "Сегодня", f_week: "7 дней", f_month: "Этот месяц",
+  records_n: "Записей: {n}", sum_total: "Итого", nothing: "Ничего не найдено", nothing_d: "Добавьте расход жёлтой кнопкой.",
+  today: "Сегодня", yesterday: "Вчера", dfmt: "{d} {m}", percent_aria: "процентов",
+  team_none: "Сотрудников нет", role_boss: "Руководитель", role_foreman: "Прораб", role_worker: "Сотрудник", login_lbl: "логин: ", disabled: "отключён",
+  team_code_d: "Сотрудники сами регистрируются на сайте: нажимают «Регистрация» и вводят этот код.",
+  team_code_off: "Регистрация закрыта. Создайте код в разделе «Профиль».", change: "Изменить",
+  firm_name: "Название фирмы", save: "Сохранить", saved: "Сохранено", pass_change: "Смена пароля", pass_old: "Старый пароль",
+  pass_new2: "Новый пароль (не короче 6 символов)", pass_btn: "Заменить", pass_done: "Пароль изменён", logout: "Выйти", language: "Язык",
+  code_box_d: "Сообщите этот код сотрудникам, чтобы они могли зарегистрироваться сами. Если оставить пустым, регистрация будет закрыта.",
+  code_gen: "Новый код", code_ph: "Пусто = закрыто",
+  exp_new: "Новый расход", exp_edit: "Редактирование расхода", exp_what: "Что куплено", exp_what_ph: "Например: Цемент М400",
+  qty: "Количество", qty_ph: "50 мешков", date: "Дата", sum_lbl: "Сколько потрачено (сум)", note_opt: "Примечание (необязательно)",
+  note_ph: "У кого куплено, куда пойдёт...", photo_lbl: "Фото (чек или купленный товар)", photo_btn: "Сделать или выбрать фото",
+  photo_rm: "Убрать фото", photo_err: "Не удалось прочитать фото", cancel: "Отмена",
+  d_sum: "Сумма", d_by: "Внёс", d_note: "Примечание", del: "Удалить", edit: "Изменить", close: "Закрыть",
+  enter_what: "Укажите, что куплено", enter_sum: "Введите сумму", del_exp_q: "Удалить этот расход?", deleted: "Удалено",
+  work_new: "Новая работа", work_edit: "Обновление работы", work_name: "Название работы", work_name_ph: "Например: Заливка фундамента",
+  work_note_ph: "Что сделано, что осталось...", work_done: "Сколько выполнено", enter_work: "Укажите название работы", del_work_q: "Удалить эту работу?",
+  user_new: "Новый сотрудник", user_edit: "Редактирование сотрудника", user_pos: "Должность (например: мастер, водитель, кладовщик)",
+  user_role: "Уровень доступа", user_login: "Логин (латинские буквы, цифры)", user_pass_new: "Пароль (не короче 6 символов)",
+  user_pass_edit: "Новый пароль (оставьте пустым, если не меняете)", user_active: "Может входить", enter_name: "Введите имя и фамилию",
+  del_user_q: "Удалить этого сотрудника? Внесённые им расходы сохранятся.",
+  net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка"
+},
+en: {
+  months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+  welcome: "Welcome", login_sub: "Sign in to the accounting system", login: "Login", password: "Password", btn_login: "Sign in",
+  reg_link: "Create an account", reg_sub: "Choose your own login and password", full_name: "Full name",
+  position_opt: "Your position (optional)", reg_code: "Registration code", reg_code_ph: "Get the code from your boss",
+  login_new: "Choose a login (Latin letters, digits)", pass_new: "Choose a password (at least 6 characters)", pass_repeat: "Repeat the password",
+  pass_show: "Show password", btn_register: "Register", back_login: "Back to sign in", pass_mismatch: "Passwords do not match",
+  need_login: "Enter a login",
+  nav_home: "Home", nav_exp: "Expenses", nav_work: "Jobs", nav_team: "Staff", nav_prof: "Profile",
+  fab_exp: "Add expense", fab_work: "Add job", fab_user: "Add staff", cur: "UZS",
+  total_spent: "Total spent", my_spent: "Expenses you entered", done_total: "Overall progress", jobs_n: "{n} jobs",
+  today_exp: "Today's expenses", today_items: "Items bought today", unit_cnt: "pcs", last7: "Last 7 days", last_exp: "Recent expenses", all: "All",
+  no_exp_t: "No expenses yet", no_exp_d: "Add the first purchase in the Expenses tab.", jobs_status: "Job progress",
+  no_work_t: "No jobs yet", no_work_home: "The foreman or boss adds jobs in the Jobs tab.",
+  no_work_ex: "For example: \"Foundation\", \"Walls\", \"Roof\".",
+  search_ph: "Search: cement, brick, name...", f_today: "Today", f_week: "7 days", f_month: "This month",
+  records_n: "{n} records", sum_total: "Total", nothing: "Nothing found", nothing_d: "Add an expense with the yellow button.",
+  today: "Today", yesterday: "Yesterday", dfmt: "{m} {d}", percent_aria: "percent",
+  team_none: "No staff", role_boss: "Boss", role_foreman: "Foreman", role_worker: "Worker", login_lbl: "login: ", disabled: "disabled",
+  team_code_d: "Staff register themselves: they tap \"Create an account\" and enter this code.",
+  team_code_off: "Registration is closed. Create a code in the Profile tab.", change: "Change",
+  firm_name: "Company name", save: "Save", saved: "Saved", pass_change: "Change password", pass_old: "Old password",
+  pass_new2: "New password (at least 6 characters)", pass_btn: "Change", pass_done: "Password changed", logout: "Sign out", language: "Language",
+  code_box_d: "Give this code to staff so they can register themselves. Leave it empty to close registration.",
+  code_gen: "New code", code_ph: "Empty = closed",
+  exp_new: "New expense", exp_edit: "Edit expense", exp_what: "What was bought", exp_what_ph: "E.g. Cement M400",
+  qty: "Quantity", qty_ph: "50 bags", date: "Date", sum_lbl: "Amount spent (UZS)", note_opt: "Note (optional)",
+  note_ph: "Where it came from, where it will be used...", photo_lbl: "Photo (receipt or the item)", photo_btn: "Take or choose a photo",
+  photo_rm: "Remove photo", photo_err: "Could not read the photo", cancel: "Cancel",
+  d_sum: "Amount", d_by: "Entered by", d_note: "Note", del: "Delete", edit: "Edit", close: "Close",
+  enter_what: "Enter what was bought", enter_sum: "Enter the amount", del_exp_q: "Delete this expense?", deleted: "Deleted",
+  work_new: "New job", work_edit: "Update job", work_name: "Job name", work_name_ph: "E.g. Pouring the foundation",
+  work_note_ph: "What is done, what is left...", work_done: "How much is done", enter_work: "Enter the job name", del_work_q: "Delete this job?",
+  user_new: "New staff member", user_edit: "Edit staff member", user_pos: "Position (e.g. mason, driver, storekeeper)",
+  user_role: "Access level", user_login: "Login (Latin letters, digits)", user_pass_new: "Password (at least 6 characters)",
+  user_pass_edit: "New password (leave empty to keep it)", user_active: "Can sign in", enter_name: "Enter full name",
+  del_user_q: "Delete this staff member? Expenses they entered will stay.",
+  net_err: "No internet or the server is not responding", err_generic: "Something went wrong"
+}
+};
+
 var tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#263238'); } catch(e) {} }
 
+/* ---------- Til ---------- */
+var LANGS = ['uz','ru','en'];
+var LANG_NAMES = { uz: "O'zbek", ru: 'Русский', en: 'English' };
+function pickLang(){
+  var s = null; try { s = localStorage.getItem('sm_lang'); } catch(e) {}
+  if (LANGS.indexOf(s) >= 0) return s;
+  var c = '';
+  try { c = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) || ''; } catch(e) {}
+  c = String(c || navigator.language || '').slice(0, 2).toLowerCase();
+  return LANGS.indexOf(c) >= 0 ? c : 'uz';
+}
+var LANG = pickLang();
+function t(k, p){
+  var s = T[LANG][k]; if (s == null) s = T.uz[k]; if (s == null) return k;
+  if (p) for (var x in p) s = s.split('{' + x + '}').join(p[x]);
+  return s;
+}
+
+/* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
-var db = { me: null, firm: 'SHERA MAKS GROUP MCHJ', expenses: [], works: [], users: [] };
+var db = { me: null, firm: 'SHERA MAKS GROUP MCHJ', expenses: [], works: [], users: [], reg_code: '' };
 var ui = { tab: 'home', filter: 'all', q: '' };
-var ROLES = { boss: 'Boshliq', foreman: 'Prorab', worker: 'Xodim' };
 var phCache = {};
+var $ = function(s){ return document.querySelector(s); };
 
 /* ---------- Yordamchilar ---------- */
-var $ = function(s){ return document.querySelector(s); };
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function money(n){ return String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function money(n){ return String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0'); }
 function pad(n){ return n < 10 ? '0' + n : '' + n; }
 function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function today(){ return ymd(new Date()); }
-var MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
-var DAYS = ['Yak','Du','Se','Chor','Pay','Ju','Sha'];
 function fdate(s){
   var p = s.split('-'); if (p.length < 3) return s;
-  if (s === today()) return 'Bugun';
+  if (s === today()) return t('today');
   var y = new Date(); y.setDate(y.getDate()-1);
-  if (s === ymd(y)) return 'Kecha';
-  return Number(p[2]) + '-' + MONTHS[Number(p[1])-1];
+  if (s === ymd(y)) return t('yesterday');
+  return t('dfmt', { d: Number(p[2]), m: T[LANG].months[Number(p[1])-1] });
 }
-function toast(msg){ var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ t.classList.remove('show'); }, 2800); }
+function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, 2800); }
 function haptic(){ try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch(e){} }
 function total(list){ return list.reduce(function(a,e){ return a + (Number(e.sum)||0); }, 0); }
 function wall(pct, small){
   var on = Math.round(pct / 5), h = '';
   for (var i = 0; i < 20; i++) h += '<i class="' + (i < on ? 'on' : '') + '"></i>';
-  return '<div class="wall ' + (pct >= 100 ? 'full ' : '') + (small ? 'sm' : '') + '" role="img" aria-label="' + pct + ' foiz">' + h + '</div>';
+  return '<div class="wall ' + (pct >= 100 ? 'full ' : '') + (small ? 'sm' : '') + '" role="img" aria-label="' + pct + ' ' + esc(t('percent_aria')) + '">' + h + '</div>';
 }
-function isBoss(){ return db.me && db.me.role === 'boss'; }
-function isMgr(){ return db.me && db.me.role !== 'worker'; }
+function isBoss(){ return !!db.me && db.me.role === 'boss'; }
+function isMgr(){ return !!db.me && db.me.role !== 'worker'; }
 function find(list, id){ return list.filter(function(x){ return String(x.id) === String(id); })[0]; }
+function roleName(r){ return t('role_' + r); }
 
 /* ---------- Server bilan aloqa ---------- */
-function headers(json){ var h = token ? { Authorization: 'Bearer ' + token } : {}; if (json) h['Content-Type'] = 'application/json'; return h; }
+function headers(json){ var h = { 'X-Lang': LANG }; if (token) h.Authorization = 'Bearer ' + token; if (json) h['Content-Type'] = 'application/json'; return h; }
 function api(method, url, body){
   return fetch(url, { method: method, headers: headers(true), body: body ? JSON.stringify(body) : undefined })
     .then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(j){
-        if (r.status === 401 && token) { logout(); throw new Error(j.error || 'Qayta kiring'); }
-        if (!r.ok) throw new Error(j.error || 'Xatolik yuz berdi');
+        if (r.status === 401 && token) { logout(); throw new Error(j.error || t('err_generic')); }
+        if (!r.ok) throw new Error(j.error || t('err_generic'));
         return j;
       });
-    }, function(){ throw new Error("Internet yo'q yoki server javob bermayapti"); });
+    }, function(){ throw new Error(t('net_err')); });
 }
-function logout(){ token = null; try { localStorage.removeItem('sm_token'); } catch(e) {} phCache = {}; $('#login').classList.remove('hide'); document.body.classList.add('locked'); closeSheet(); }
-function refresh(){ return api('GET', '/api/data').then(function(d){ db = d; applyMe(); render(); }); }
+function logout(){
+  token = null; try { localStorage.removeItem('sm_token'); } catch(e) {}
+  phCache = {}; db.me = null; closeSheet();
+  $('#login').classList.remove('hide'); document.body.classList.add('locked');
+  showForm('login'); applyStatic(); loadPublic();
+}
+function refresh(){ return api('GET', '/api/data').then(function(d){ db = d; if (!db.reg_code) db.reg_code = ''; applyMe(); render(); }); }
 function applyMe(){
   $('#teamBtn').classList.toggle('hide', !isBoss());
-  $('#hello').textContent = db.me.full_name + (db.me.position ? ' · ' + db.me.position : '');
+  $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' · ' + db.me.position : '') : t('welcome');
 }
 function run(p){ return p.catch(function(e){ toast(e.message); }); }
+function setToken(tok){ token = tok; try { localStorage.setItem('sm_token', tok); } catch(e) {} }
 
+/* ---------- Kirish va ro'yxatdan o'tish ---------- */
+function loadPublic(){
+  return fetch('/api/public', { headers: headers(false) }).then(function(r){ return r.json(); }).then(function(p){
+    if (p && p.firm) $('#loginFirm').textContent = p.firm;
+    $('#toReg').classList.toggle('hide', !(p && p.reg_open));
+  }).catch(function(){});
+}
+function showForm(w){
+  $('#loginForm').classList.toggle('hide', w !== 'login');
+  $('#regForm').classList.toggle('hide', w !== 'reg');
+  $('#lErr').textContent = ''; $('#rErr').textContent = '';
+}
+$('#toReg').addEventListener('click', function(){ showForm('reg'); });
+$('#toLogin').addEventListener('click', function(){ showForm('login'); });
+$('#rShow').addEventListener('change', function(){
+  var ty = this.checked ? 'text' : 'password'; $('#rPass').type = ty; $('#rPass2').type = ty;
+});
 $('#loginForm').addEventListener('submit', function(ev){
   ev.preventDefault(); $('#lErr').textContent = '';
   api('POST', '/api/login', { login: $('#lLogin').value, password: $('#lPass').value }).then(function(r){
-    token = r.token; try { localStorage.setItem('sm_token', token); } catch(e) {}
-    $('#lPass').value = ''; return refresh();
+    setToken(r.token); $('#lPass').value = ''; return refresh();
   }).then(enter).catch(function(e){ $('#lErr').textContent = e.message; });
+});
+$('#regForm').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('#rErr').textContent = '';
+  var p1 = $('#rPass').value;
+  if (p1 !== $('#rPass2').value) { $('#rErr').textContent = t('pass_mismatch'); return; }
+  api('POST', '/api/register', {
+    full_name: $('#rName').value, position: $('#rPos').value, code: $('#rCode').value, login: $('#rLogin').value, password: p1
+  }).then(function(r){
+    setToken(r.token); $('#rPass').value = ''; $('#rPass2').value = ''; return refresh();
+  }).then(enter).catch(function(e){ $('#rErr').textContent = e.message; });
 });
 function enter(){ $('#login').classList.add('hide'); document.body.classList.remove('locked'); setTab('home'); }
 
-/* Rasmlar: token bilan yuklanadi */
+/* ---------- Til almashtirish ---------- */
+function renderLangs(){
+  [['#loginLangs', true], ['#topLangs', false], ['#profLangs', true]].forEach(function(p){
+    var el = $(p[0]); if (!el) return;
+    el.innerHTML = LANGS.map(function(l){
+      return '<button type="button" data-lang="' + l + '" class="' + (l === LANG ? 'on' : '') + '"' + (l === LANG ? ' aria-pressed="true"' : '') + '>' + (p[1] ? LANG_NAMES[l] : l.toUpperCase()) + '</button>';
+    }).join('');
+  });
+}
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ el.placeholder = t(el.dataset.i18nPh); });
+  applyMe(); renderLangs(); updateFab();
+}
+function setLang(l){
+  if (LANGS.indexOf(l) < 0 || l === LANG) return;
+  LANG = l; try { localStorage.setItem('sm_lang', l); } catch(e) {}
+  closeSheet(); applyStatic(); if (db.me) render();
+}
+
+/* ---------- Ekranlar ---------- */
+function updateFab(){
+  var tab = ui.tab, show = !!db.me && (tab === 'exp' || (tab === 'work' && isMgr()) || (tab === 'team' && isBoss()));
+  $('#fab').classList.toggle('hide', !show);
+  $('#fabText').textContent = tab === 'work' ? t('fab_work') : tab === 'team' ? t('fab_user') : t('fab_exp');
+}
+function setTab(tab){
+  if (tab === 'team' && !isBoss()) tab = 'home';
+  ui.tab = tab;
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === tab); });
+  updateFab(); render(); window.scrollTo(0, 0);
+}
+function render(){
+  $('#firmName').textContent = db.firm; document.title = db.firm;
+  var v = $('#view');
+  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'work' ? workView() : ui.tab === 'team' ? teamView() : setView();
+  renderLangs(); loadPhotos();
+}
 function loadPhotos(){
   document.querySelectorAll('img[data-ph]').forEach(function(img){
     var id = img.dataset.ph;
@@ -299,23 +548,6 @@ function loadPhotos(){
     }).catch(function(){});
   });
 }
-
-/* ---------- Ekranlar ---------- */
-function setTab(t){
-  if (t === 'team' && !isBoss()) t = 'home';
-  ui.tab = t;
-  document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); });
-  var showFab = t === 'exp' || (t === 'work' && isMgr()) || (t === 'team' && isBoss());
-  $('#fab').classList.toggle('hide', !showFab);
-  $('#fabText').textContent = t === 'work' ? "Ish qo'shish" : t === 'team' ? "Xodim qo'shish" : "Xarajat qo'shish";
-  render(); window.scrollTo(0, 0);
-}
-function render(){
-  $('#firmName').textContent = db.firm; document.title = db.firm;
-  var v = $('#view');
-  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'work' ? workView() : ui.tab === 'team' ? teamView() : setView();
-  loadPhotos();
-}
 function avgProgress(){ return db.works.length ? Math.round(db.works.reduce(function(a,w){ return a + w.pct; }, 0) / db.works.length) : 0; }
 function cmpDate(a,b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts||0) - (a.ts||0); }
 
@@ -323,50 +555,50 @@ function expRow(e){
   var th = e.has_photo ? '<img class="thumb" data-ph="' + e.id + '" alt="">' : '<div class="thumb">&#128230;</div>';
   return '<button class="item" data-act="exp" data-id="' + e.id + '">' + th +
     '<div class="mid"><div class="t">' + esc(e.name) + '</div><div class="s">' + fdate(e.date) + (e.qty ? ' &middot; ' + esc(e.qty) : '') +
-    (isMgr() && e.by ? ' &middot; ' + esc(e.by) : '') + '</div></div><div class="amt">' + money(e.sum) + '<small>so\'m</small></div></button>';
+    (isMgr() && e.by ? ' &middot; ' + esc(e.by) : '') + '</div></div><div class="amt">' + money(e.sum) + '<small>' + esc(t('cur')) + '</small></div></button>';
 }
 function homeView(){
-  var t = today(), tExp = db.expenses.filter(function(e){ return e.date === t; }), pr = avgProgress();
-  var h = '<div class="hero"><div class="lbl">' + (isMgr() ? 'Jami sarflangan' : 'Siz kiritgan xarajatlar') + '</div><div class="big">' + money(total(db.expenses)) + '<span>so\'m</span></div>' +
-    wall(pr) + '<div class="lbl" style="margin-top:8px">Umumiy bajarilgan: <b style="color:var(--text)">' + pr + '%</b> (' + db.works.length + ' ta ish)</div></div>';
-  h += '<div class="grid2"><div class="stat"><div class="lbl">Bugungi xarajat</div><div class="val">' + money(total(tExp)) + '<small>so\'m</small></div></div>' +
-       '<div class="stat"><div class="lbl">Bugun olingan narsa</div><div class="val">' + tExp.length + '<small>ta</small></div></div></div>';
+  var tdy = today(), tExp = db.expenses.filter(function(e){ return e.date === tdy; }), pr = avgProgress(), cur = esc(t('cur'));
+  var h = '<div class="hero"><div class="lbl">' + (isMgr() ? t('total_spent') : t('my_spent')) + '</div><div class="big">' + money(total(db.expenses)) + '<span>' + cur + '</span></div>' +
+    wall(pr) + '<div class="lbl" style="margin-top:8px">' + t('done_total') + ': <b style="color:var(--text)">' + pr + '%</b> (' + t('jobs_n', { n: db.works.length }) + ')</div></div>';
+  h += '<div class="grid2"><div class="stat"><div class="lbl">' + t('today_exp') + '</div><div class="val">' + money(total(tExp)) + '<small>' + cur + '</small></div></div>' +
+       '<div class="stat"><div class="lbl">' + t('today_items') + '</div><div class="val">' + tExp.length + '<small>' + esc(t('unit_cnt')) + '</small></div></div></div>';
   var days = [], max = 1, i;
   for (i = 6; i >= 0; i--) {
     var d = new Date(); d.setDate(d.getDate() - i);
     var k = ymd(d), s = total(db.expenses.filter(function(e){ return e.date === k; }));
-    days.push({ k: k, s: s, n: DAYS[d.getDay()] }); if (s > max) max = s;
+    days.push({ k: k, s: s, n: T[LANG].days[d.getDay()] }); if (s > max) max = s;
   }
-  h += '<div class="sec"><h2>Oxirgi 7 kun</h2></div><div class="chart"><div class="bars">';
+  h += '<div class="sec"><h2>' + t('last7') + '</h2></div><div class="chart"><div class="bars">';
   days.forEach(function(d){
-    h += '<div class="bar ' + (d.k === t ? 'today' : '') + '"><em>' + (d.s ? (d.s >= 1e6 ? (d.s/1e6).toFixed(1) + 'm' : Math.round(d.s/1000) + 'k') : '') + '</em><div style="height:' + Math.max(3, Math.round(d.s / max * 84)) + 'px"></div><span>' + d.n + '</span></div>';
+    h += '<div class="bar ' + (d.k === tdy ? 'today' : '') + '"><em>' + (d.s ? (d.s >= 1e6 ? (d.s/1e6).toFixed(1) + 'm' : Math.round(d.s/1000) + 'k') : '') + '</em><div style="height:' + Math.max(3, Math.round(d.s / max * 84)) + 'px"></div><span>' + d.n + '</span></div>';
   });
-  h += '</div></div><div class="sec"><h2>Oxirgi xarajatlar</h2><button class="lnk" data-tab-go="exp">Hammasi</button></div>';
+  h += '</div></div><div class="sec"><h2>' + t('last_exp') + '</h2><button class="lnk" data-tab-go="exp">' + t('all') + '</button></div>';
   var last = db.expenses.slice().sort(cmpDate).slice(0, 4);
-  h += last.length ? '<div class="list">' + last.map(expRow).join('') + '</div>' : '<div class="empty"><b>Hali xarajat yo\'q</b>Xarajatlar bo\'limida birinchi xaridni qo\'shing.</div>';
-  h += '<div class="sec"><h2>Ishlar holati</h2><button class="lnk" data-tab-go="work">Hammasi</button></div>';
-  h += db.works.length ? '<div class="list">' + db.works.slice(0,3).map(workRow).join('') + '</div>' : '<div class="empty"><b>Hali ish qo\'shilmagan</b>Prorab yoki boshliq Ishlar bo\'limida ish qo\'shadi.</div>';
+  h += last.length ? '<div class="list">' + last.map(expRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_exp_t') + '</b>' + t('no_exp_d') + '</div>';
+  h += '<div class="sec"><h2>' + t('jobs_status') + '</h2><button class="lnk" data-tab-go="work">' + t('all') + '</button></div>';
+  h += db.works.length ? '<div class="list">' + db.works.slice(0,3).map(workRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_work_t') + '</b>' + t('no_work_home') + '</div>';
   return h;
 }
 function expView(){
-  var filters = [['all','Hammasi'],['today','Bugun'],['week','7 kun'],['month','Shu oy']];
-  var t = today(), now = new Date(), wk = new Date(); wk.setDate(wk.getDate() - 6);
+  var filters = [['all', t('all')], ['today', t('f_today')], ['week', t('f_week')], ['month', t('f_month')]];
+  var tdy = today(), now = new Date(), wk = new Date(); wk.setDate(wk.getDate() - 6);
   var wks = ymd(wk), ms = now.getFullYear() + '-' + pad(now.getMonth()+1);
   var list = db.expenses.filter(function(e){
-    if (ui.filter === 'today' && e.date !== t) return false;
+    if (ui.filter === 'today' && e.date !== tdy) return false;
     if (ui.filter === 'week' && e.date < wks) return false;
     if (ui.filter === 'month' && e.date.slice(0,7) !== ms) return false;
     if (ui.q && (e.name + ' ' + (e.note||'') + ' ' + (e.by||'')).toLowerCase().indexOf(ui.q.toLowerCase()) < 0) return false;
     return true;
   }).sort(cmpDate);
-  var h = '<input class="search" id="q" type="search" placeholder="Qidirish: sement, g\'isht, ism..." value="' + esc(ui.q) + '">';
+  var h = '<input class="search" id="q" type="search" placeholder="' + esc(t('search_ph')) + '" value="' + esc(ui.q) + '">';
   h += '<div class="filters">' + filters.map(function(f){ return '<button class="chip ' + (ui.filter === f[0] ? 'on' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
-  h += '<div class="total-line"><span>' + list.length + ' ta yozuv</span><span>Jami: <b>' + money(total(list)) + " so'm</b></span></div>";
-  if (!list.length) return h + '<div class="empty"><b>Hech narsa topilmadi</b>Sariq tugma bilan yangi xarajat qo\'shing.</div>';
+  h += '<div class="total-line"><span>' + t('records_n', { n: list.length }) + '</span><span>' + t('sum_total') + ': <b>' + money(total(list)) + ' ' + esc(t('cur')) + '</b></span></div>';
+  if (!list.length) return h + '<div class="empty"><b>' + t('nothing') + '</b>' + t('nothing_d') + '</div>';
   var groups = {}, order = [];
   list.forEach(function(e){ if (!groups[e.date]) { groups[e.date] = []; order.push(e.date); } groups[e.date].push(e); });
   order.forEach(function(d){
-    h += '<div class="sec" style="margin-top:14px"><h2 style="font-size:18px">' + fdate(d) + '</h2><span style="color:var(--muted);font-size:14px">' + money(total(groups[d])) + ' so\'m</span></div><div class="list">' + groups[d].map(expRow).join('') + '</div>';
+    h += '<div class="sec" style="margin-top:14px"><h2 style="font-size:18px">' + fdate(d) + '</h2><span style="color:var(--muted);font-size:14px">' + money(total(groups[d])) + ' ' + esc(t('cur')) + '</span></div><div class="list">' + groups[d].map(expRow).join('') + '</div>';
   });
   return h;
 }
@@ -375,24 +607,33 @@ function workRow(w){
     (w.note ? '<div class="s">' + esc(w.note) + '</div>' : '') + '</div><div class="pct">' + w.pct + '%</div></div>' + wall(w.pct, true) + '</button>';
 }
 function workView(){
-  if (!db.works.length) return '<div class="empty" style="margin-top:6px"><b>Hali ish qo\'shilmagan</b>Masalan: "Poydevor", "Devor terish", "Tom yopish".</div>';
+  if (!db.works.length) return '<div class="empty" style="margin-top:6px"><b>' + t('no_work_t') + '</b>' + t('no_work_ex') + '</div>';
   return '<div class="list">' + db.works.map(workRow).join('') + '</div>';
 }
 function teamView(){
-  if (!db.users.length) return '<div class="empty"><b>Xodimlar yo\'q</b></div>';
-  return '<div class="list">' + db.users.map(function(u){
+  var h = '<div class="note">';
+  if (db.reg_code) h += '<div>' + t('reg_code') + '</div><span class="code">' + esc(db.reg_code) + '</span><p>' + t('team_code_d') + '</p>';
+  else h += '<p style="margin:0 0 10px">' + t('team_code_off') + '</p>';
+  h += '<button class="btn alt" style="width:100%" data-tab-go="set">' + t('change') + '</button></div>';
+  if (!db.users.length) return h + '<div class="empty"><b>' + t('team_none') + '</b></div>';
+  return h + '<div class="list">' + db.users.map(function(u){
     return '<button class="item" data-act="user" data-id="' + u.id + '"><div class="mid"><div class="t">' + esc(u.full_name) + '</div>' +
-      '<div class="s" style="margin-top:5px"><span class="tag ' + (u.role === 'boss' ? 'boss' : '') + '">' + ROLES[u.role] + '</span>' + (u.position ? esc(u.position) + ' &middot; ' : '') + 'login: ' + esc(u.login) +
-      (u.active ? '' : ' <span class="tag off">o\'chirilgan</span>') + '</div></div></button>';
+      '<div class="s" style="margin-top:5px"><span class="tag ' + (u.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(u.role)) + '</span>' + (u.position ? esc(u.position) + ' &middot; ' : '') + t('login_lbl') + esc(u.login) +
+      (u.active ? '' : ' <span class="tag off">' + t('disabled') + '</span>') + '</div></div></button>';
   }).join('') + '</div>';
 }
 function setView(){
   var m = db.me;
-  var h = '<div class="settings"><div class="box"><b>' + esc(m.full_name) + '</b><p style="margin-bottom:0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + ROLES[m.role] + '</span>' + esc(m.position) + ' &middot; login: ' + esc(m.login) + '</p></div>';
-  if (isBoss()) h += '<div class="box"><div class="f" style="margin:0"><label>Firma nomi</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">Saqlash</button></div></div>';
-  h += '<div class="box"><b>Parolni almashtirish</b><div class="f" style="margin-top:10px"><label>Eski parol</label><input id="pOld" type="password" autocomplete="current-password"></div>' +
-       '<div class="f"><label>Yangi parol (kamida 6 belgi)</label><input id="pNew" type="password" autocomplete="new-password"></div><div class="btns"><button class="btn main" data-act="savePass">Almashtirish</button></div></div>';
-  return h + '<div class="box"><div class="btns"><button class="btn del" data-act="logout">Chiqish</button></div></div></div>';
+  var h = '<div class="settings"><div class="box"><b>' + esc(m.full_name) + '</b><p style="margin-bottom:0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(m.role)) + '</span>' + esc(m.position) + ' &middot; ' + t('login_lbl') + esc(m.login) + '</p></div>';
+  h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
+  if (isBoss()) {
+    h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div></div>';
+    h += '<div class="box"><b>' + t('reg_code') + '</b><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
+         '<div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveCode">' + t('save') + '</button></div></div>';
+  }
+  h += '<div class="box"><b>' + t('pass_change') + '</b><div class="f" style="margin-top:10px"><label>' + t('pass_old') + '</label><input id="pOld" type="password" autocomplete="current-password"></div>' +
+       '<div class="f"><label>' + t('pass_new2') + '</label><input id="pNew" type="password" autocomplete="new-password"></div><div class="btns"><button class="btn main" data-act="savePass">' + t('pass_btn') + '</button></div></div>';
+  return h + '<div class="box"><div class="btns"><button class="btn del" data-act="logout">' + t('logout') + '</button></div></div></div>';
 }
 
 /* ---------- Oynalar ---------- */
@@ -401,53 +642,53 @@ function openSheet(html){ $('#sheet').innerHTML = html; $('#back').classList.add
 function closeSheet(){ $('#back').classList.remove('open'); document.body.style.overflow = ''; }
 function showPrev(){
   var src = draft.changed ? (draft.data ? 'src="' + draft.data + '"' : null) : (draft.existing ? 'data-ph="' + draft.existing + '"' : null);
-  $('#prev').innerHTML = src ? '<div class="preview"><img ' + src + ' alt=""><button type="button" data-act="rmPhoto" aria-label="Rasmni olib tashlash">&times;</button></div>' : '';
+  $('#prev').innerHTML = src ? '<div class="preview"><img ' + src + ' alt=""><button type="button" data-act="rmPhoto" aria-label="' + esc(t('photo_rm')) + '">&times;</button></div>' : '';
   $('#photoBtn').classList.toggle('hide', !!src); loadPhotos();
 }
 function expForm(e){
   e = e || {}; draft = { changed: false, data: null, existing: e.has_photo ? e.id : null };
-  openSheet('<h3>' + (e.id ? 'Xarajatni tahrirlash' : 'Yangi xarajat') + '</h3>' +
-    '<div class="f"><label>Nima olindi</label><input id="fName" placeholder="Masalan: Sement M400" maxlength="80" value="' + esc(e.name) + '"></div>' +
-    '<div class="two"><div class="f"><label>Miqdori</label><input id="fQty" placeholder="50 qop" maxlength="30" value="' + esc(e.qty) + '"></div>' +
-    '<div class="f"><label>Sana</label><input id="fDate" type="date" value="' + (e.date || today()) + '"></div></div>' +
-    '<div class="f"><label>Necha pul ketdi (so\'m)</label><input id="fSum" inputmode="numeric" placeholder="0" value="' + (e.sum ? money(e.sum) : '') + '"></div>' +
-    '<div class="f"><label>Izoh (ixtiyoriy)</label><textarea id="fNote" maxlength="300" placeholder="Kimdan olindi, qayerga ishlatiladi...">' + esc(e.note) + '</textarea></div>' +
-    '<div class="f"><label>Rasm (chek yoki olingan narsa)</label><button type="button" class="photo-btn" data-act="pickPhoto" id="photoBtn">&#128247; Rasm olish yoki tanlash</button><div id="prev"></div></div>' +
-    '<div class="btns"><button class="btn alt" data-act="close">Bekor</button><button class="btn main" data-act="saveExp" data-id="' + (e.id || '') + '">Saqlash</button></div>');
+  openSheet('<h3>' + (e.id ? t('exp_edit') : t('exp_new')) + '</h3>' +
+    '<div class="f"><label>' + t('exp_what') + '</label><input id="fName" placeholder="' + esc(t('exp_what_ph')) + '" maxlength="80" value="' + esc(e.name) + '"></div>' +
+    '<div class="two"><div class="f"><label>' + t('qty') + '</label><input id="fQty" placeholder="' + esc(t('qty_ph')) + '" maxlength="30" value="' + esc(e.qty) + '"></div>' +
+    '<div class="f"><label>' + t('date') + '</label><input id="fDate" type="date" value="' + (e.date || today()) + '"></div></div>' +
+    '<div class="f"><label>' + t('sum_lbl') + '</label><input id="fSum" inputmode="numeric" placeholder="0" value="' + (e.sum ? money(e.sum) : '') + '"></div>' +
+    '<div class="f"><label>' + t('note_opt') + '</label><textarea id="fNote" maxlength="300" placeholder="' + esc(t('note_ph')) + '">' + esc(e.note) + '</textarea></div>' +
+    '<div class="f"><label>' + t('photo_lbl') + '</label><button type="button" class="photo-btn" data-act="pickPhoto" id="photoBtn">&#128247; ' + t('photo_btn') + '</button><div id="prev"></div></div>' +
+    '<div class="btns"><button class="btn alt" data-act="close">' + t('cancel') + '</button><button class="btn main" data-act="saveExp" data-id="' + (e.id || '') + '">' + t('save') + '</button></div>');
   showPrev();
   $('#fSum').addEventListener('input', function(){ var d = this.value.replace(/\D/g,''); this.value = d ? money(d) : ''; });
 }
 function expDetail(e){
   var canEdit = isMgr() || (db.me && e.user_id === db.me.id);
   openSheet('<h3>' + esc(e.name) + '</h3>' + (e.has_photo ? '<img class="detail-img" data-ph="' + e.id + '" alt="">' : '') +
-    '<div class="kv"><span>Summa</span><b>' + money(e.sum) + ' so\'m</b></div><div class="kv"><span>Sana</span><b>' + fdate(e.date) + '</b></div>' +
-    (e.qty ? '<div class="kv"><span>Miqdori</span><b>' + esc(e.qty) + '</b></div>' : '') +
-    (e.by ? '<div class="kv"><span>Kiritdi</span><b>' + esc(e.by) + (e.by_pos ? ' (' + esc(e.by_pos) + ')' : '') + '</b></div>' : '') +
-    (e.note ? '<div class="kv"><span>Izoh</span><b style="text-align:right;max-width:70%">' + esc(e.note) + '</b></div>' : '') +
-    '<div class="btns" style="margin-top:16px">' + (canEdit ? '<button class="btn del" data-act="delExp" data-id="' + e.id + '">O\'chirish</button><button class="btn alt" data-act="editExp" data-id="' + e.id + '">Tahrirlash</button>' : '') + '<button class="btn main" data-act="close">Yopish</button></div>');
+    '<div class="kv"><span>' + t('d_sum') + '</span><b>' + money(e.sum) + ' ' + esc(t('cur')) + '</b></div><div class="kv"><span>' + t('date') + '</span><b>' + fdate(e.date) + '</b></div>' +
+    (e.qty ? '<div class="kv"><span>' + t('qty') + '</span><b>' + esc(e.qty) + '</b></div>' : '') +
+    (e.by ? '<div class="kv"><span>' + t('d_by') + '</span><b>' + esc(e.by) + (e.by_pos ? ' (' + esc(e.by_pos) + ')' : '') + '</b></div>' : '') +
+    (e.note ? '<div class="kv"><span>' + t('d_note') + '</span><b style="text-align:right;max-width:70%">' + esc(e.note) + '</b></div>' : '') +
+    '<div class="btns" style="margin-top:16px">' + (canEdit ? '<button class="btn del" data-act="delExp" data-id="' + e.id + '">' + t('del') + '</button><button class="btn alt" data-act="editExp" data-id="' + e.id + '">' + t('edit') + '</button>' : '') + '<button class="btn main" data-act="close">' + t('close') + '</button></div>');
 }
 function workForm(w){
   w = w || {};
-  openSheet('<h3>' + (w.id ? 'Ishni yangilash' : 'Yangi ish') + '</h3>' +
-    '<div class="f"><label>Ish nomi</label><input id="wName" placeholder="Masalan: Poydevor quyish" maxlength="80" value="' + esc(w.name) + '"></div>' +
-    '<div class="f"><label>Qisqa izoh (ixtiyoriy)</label><textarea id="wNote" maxlength="300" placeholder="Nima qilindi, nima qoldi...">' + esc(w.note) + '</textarea></div>' +
-    '<div class="f"><label>Qancha bajarildi</label><div class="bigpct" id="wPctTxt">' + (w.pct || 0) + '%</div><input class="range" id="wPct" type="range" min="0" max="100" step="5" value="' + (w.pct || 0) + '"></div>' +
-    '<div class="btns">' + (w.id ? '<button class="btn del" data-act="delWork" data-id="' + w.id + '">O\'chirish</button>' : '<button class="btn alt" data-act="close">Bekor</button>') +
-    '<button class="btn main" data-act="saveWork" data-id="' + (w.id || '') + '">Saqlash</button></div>');
+  openSheet('<h3>' + (w.id ? t('work_edit') : t('work_new')) + '</h3>' +
+    '<div class="f"><label>' + t('work_name') + '</label><input id="wName" placeholder="' + esc(t('work_name_ph')) + '" maxlength="80" value="' + esc(w.name) + '"></div>' +
+    '<div class="f"><label>' + t('note_opt') + '</label><textarea id="wNote" maxlength="300" placeholder="' + esc(t('work_note_ph')) + '">' + esc(w.note) + '</textarea></div>' +
+    '<div class="f"><label>' + t('work_done') + '</label><div class="bigpct" id="wPctTxt">' + (w.pct || 0) + '%</div><input class="range" id="wPct" type="range" min="0" max="100" step="5" value="' + (w.pct || 0) + '"></div>' +
+    '<div class="btns">' + (w.id ? '<button class="btn del" data-act="delWork" data-id="' + w.id + '">' + t('del') + '</button>' : '<button class="btn alt" data-act="close">' + t('cancel') + '</button>') +
+    '<button class="btn main" data-act="saveWork" data-id="' + (w.id || '') + '">' + t('save') + '</button></div>');
   $('#wPct').addEventListener('input', function(){ $('#wPctTxt').textContent = this.value + '%'; });
 }
 function userForm(u){
   u = u || {}; var self = db.me && u.id === db.me.id;
-  var roles = ['worker','foreman','boss'].map(function(r){ return '<option value="' + r + '"' + ((u.role || 'worker') === r ? ' selected' : '') + '>' + ROLES[r] + '</option>'; }).join('');
-  openSheet('<h3>' + (u.id ? 'Xodimni tahrirlash' : 'Yangi xodim') + '</h3>' +
-    '<div class="f"><label>Ism familiya</label><input id="uName" maxlength="80" value="' + esc(u.full_name) + '"></div>' +
-    '<div class="f"><label>Lavozimi (masalan: usta, haydovchi, omborchi)</label><input id="uPos" maxlength="60" value="' + esc(u.position) + '"></div>' +
-    '<div class="f"><label>Kirish darajasi</label><select id="uRole"' + (self ? ' disabled' : '') + '>' + roles + '</select></div>' +
-    '<div class="f"><label>Login (lotin harflari, raqam)</label><input id="uLogin" autocapitalize="none" maxlength="40" value="' + esc(u.login) + '"' + (u.id ? ' disabled' : '') + '></div>' +
-    '<div class="f"><label>' + (u.id ? 'Yangi parol (o\'zgartirmasangiz bo\'sh qoldiring)' : 'Parol (kamida 6 belgi)') + '</label><input id="uPass" autocomplete="off"></div>' +
-    (u.id && !self ? '<label class="chk"><input type="checkbox" id="uActive"' + (u.active ? ' checked' : '') + '> Kirishi mumkin</label>' : '') +
-    '<div class="btns">' + (u.id && !self ? '<button class="btn del" data-act="delUser" data-id="' + u.id + '">O\'chirish</button>' : '<button class="btn alt" data-act="close">Bekor</button>') +
-    '<button class="btn main" data-act="saveUser" data-id="' + (u.id || '') + '">Saqlash</button></div>');
+  var roles = ['worker','foreman','boss'].map(function(r){ return '<option value="' + r + '"' + ((u.role || 'worker') === r ? ' selected' : '') + '>' + esc(roleName(r)) + '</option>'; }).join('');
+  openSheet('<h3>' + (u.id ? t('user_edit') : t('user_new')) + '</h3>' +
+    '<div class="f"><label>' + t('full_name') + '</label><input id="uName" maxlength="80" value="' + esc(u.full_name) + '"></div>' +
+    '<div class="f"><label>' + t('user_pos') + '</label><input id="uPos" maxlength="60" value="' + esc(u.position) + '"></div>' +
+    '<div class="f"><label>' + t('user_role') + '</label><select id="uRole"' + (self ? ' disabled' : '') + '>' + roles + '</select></div>' +
+    '<div class="f"><label>' + t('user_login') + '</label><input id="uLogin" autocapitalize="none" maxlength="40" value="' + esc(u.login) + '"' + (u.id ? ' disabled' : '') + '></div>' +
+    '<div class="f"><label>' + (u.id ? t('user_pass_edit') : t('user_pass_new')) + '</label><input id="uPass" autocomplete="off"></div>' +
+    (u.id && !self ? '<label class="chk"><input type="checkbox" id="uActive"' + (u.active ? ' checked' : '') + '> ' + t('user_active') + '</label>' : '') +
+    '<div class="btns">' + (u.id && !self ? '<button class="btn del" data-act="delUser" data-id="' + u.id + '">' + t('del') + '</button>' : '<button class="btn alt" data-act="close">' + t('cancel') + '</button>') +
+    '<button class="btn main" data-act="saveUser" data-id="' + (u.id || '') + '">' + t('save') + '</button></div>');
 }
 
 /* Rasmni kichraytirish */
@@ -461,7 +702,7 @@ function compress(file, cb){
       var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
       cb(c.toDataURL('image/jpeg', 0.72));
     };
-    img.onerror = function(){ toast("Rasmni o'qib bo'lmadi"); };
+    img.onerror = function(){ toast(t('photo_err')); };
     img.src = r.result;
   };
   r.readAsDataURL(file);
@@ -472,7 +713,7 @@ $('#file').addEventListener('change', function(){
 });
 
 /* ---------- Harakatlar ---------- */
-function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || 'Saqlandi'); haptic(); }); }
+function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || t('saved')); haptic(); }); }
 var actions = {
   add: function(){ ui.tab === 'work' ? workForm() : ui.tab === 'team' ? userForm() : expForm(); },
   close: closeSheet,
@@ -483,54 +724,60 @@ var actions = {
   editExp: function(el){ var e = find(db.expenses, el.dataset.id); if (e) expForm(e); },
   saveExp: function(el){
     var b = { name: $('#fName').value.trim(), sum: Number($('#fSum').value.replace(/\D/g,'')), qty: $('#fQty').value.trim(), date: $('#fDate').value || today(), note: $('#fNote').value.trim() };
-    if (!b.name) return toast('Nima olinganini yozing');
-    if (!b.sum) return toast('Summani kiriting');
+    if (!b.name) return toast(t('enter_what'));
+    if (!b.sum) return toast(t('enter_sum'));
     if (draft.changed) b.photo = draft.data;
     var id = el.dataset.id;
     if (id) delete phCache[id];
     run(api(id ? 'PUT' : 'POST', id ? '/api/expenses/' + id : '/api/expenses', b).then(function(){ return done(); }));
   },
   delExp: function(el){
-    if (!confirm("Bu xarajat o'chirilsinmi?")) return;
-    run(api('DELETE', '/api/expenses/' + el.dataset.id).then(function(){ return done("O'chirildi"); }));
+    if (!confirm(t('del_exp_q'))) return;
+    run(api('DELETE', '/api/expenses/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
   },
   work: function(el){ var w = find(db.works, el.dataset.id); if (w) workForm(w); },
   saveWork: function(el){
     var b = { name: $('#wName').value.trim(), note: $('#wNote').value.trim(), pct: Number($('#wPct').value) };
-    if (!b.name) return toast('Ish nomini yozing');
+    if (!b.name) return toast(t('enter_work'));
     var id = el.dataset.id;
     run(api(id ? 'PUT' : 'POST', id ? '/api/works/' + id : '/api/works', b).then(function(){ return done(); }));
   },
   delWork: function(el){
-    if (!confirm("Bu ish o'chirilsinmi?")) return;
-    run(api('DELETE', '/api/works/' + el.dataset.id).then(function(){ return done("O'chirildi"); }));
+    if (!confirm(t('del_work_q'))) return;
+    run(api('DELETE', '/api/works/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
   },
   user: function(el){ var u = find(db.users, el.dataset.id); if (u) userForm(u); },
   saveUser: function(el){
     var id = el.dataset.id, self = id && db.me && String(db.me.id) === id;
     var b = { full_name: $('#uName').value.trim(), position: $('#uPos').value.trim(), role: self ? 'boss' : $('#uRole').value, password: $('#uPass').value };
-    if (!b.full_name) return toast('Ism familiyani yozing');
+    if (!b.full_name) return toast(t('enter_name'));
     if (id) { b.active = $('#uActive') ? $('#uActive').checked : true; if (!b.password) delete b.password; }
-    else { b.login = $('#uLogin').value.trim(); if (!b.login) return toast('Login yozing'); }
+    else { b.login = $('#uLogin').value.trim(); if (!b.login) return toast(t('need_login')); }
     run(api(id ? 'PUT' : 'POST', id ? '/api/users/' + id : '/api/users', b).then(function(){ return done(); }));
   },
   delUser: function(el){
-    if (!confirm("Bu xodim o'chirilsinmi? Uning kiritgan xarajatlari qoladi.")) return;
-    run(api('DELETE', '/api/users/' + el.dataset.id).then(function(){ return done("O'chirildi"); }));
+    if (!confirm(t('del_user_q'))) return;
+    run(api('DELETE', '/api/users/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
   },
-  saveFirm: function(){ run(api('PUT', '/api/firm', { firm: $('#firmInput').value.trim() }).then(function(){ return refresh().then(function(){ toast('Saqlandi'); }); })); },
+  saveFirm: function(){ run(api('PUT', '/api/firm', { firm: $('#firmInput').value.trim() }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
+  genCode: function(){
+    var a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch(e) { a[0] = Math.floor(Math.random() * 4e9); }
+    $('#codeInput').value = String(100000 + (a[0] % 900000));
+  },
+  saveCode: function(){ run(api('PUT', '/api/regcode', { code: $('#codeInput').value.trim() }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
   savePass: function(){
-    run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast('Parol almashtirildi'); }));
+    run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast(t('pass_done')); }));
   }
 };
 document.addEventListener('click', function(ev){
-  var t = ev.target;
-  if (t === $('#back')) return closeSheet();
-  var el = t.closest('[data-act]');
+  var el0 = ev.target;
+  if (el0 === $('#back')) return closeSheet();
+  var lg = el0.closest('[data-lang]'); if (lg) return setLang(lg.dataset.lang);
+  var el = el0.closest('[data-act]');
   if (el && actions[el.dataset.act]) return actions[el.dataset.act](el);
-  var tb = t.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
-  var tg2 = t.closest('[data-tab-go]'); if (tg2) return setTab(tg2.dataset.tabGo);
-  var fl = t.closest('[data-filter]'); if (fl) { ui.filter = fl.dataset.filter; render(); }
+  var tb = el0.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
+  var tg2 = el0.closest('[data-tab-go]'); if (tg2) return setTab(tg2.dataset.tabGo);
+  var fl = el0.closest('[data-filter]'); if (fl) { ui.filter = fl.dataset.filter; render(); }
 });
 document.addEventListener('input', function(ev){
   if (ev.target.id === 'q') { ui.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} }
@@ -538,7 +785,10 @@ document.addEventListener('input', function(ev){
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
 
 /* Boshlanish */
+applyStatic();
+loadPublic();
 if (token) refresh().then(enter).catch(function(){ logout(); });
+
 })();
 </script>
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function(){ try { navigator.serviceWorker.register('/sw.js').catch(function(){}); } catch(e) {} });</script>
