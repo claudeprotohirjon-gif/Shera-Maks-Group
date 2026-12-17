@@ -36,8 +36,9 @@ const M = {
   selfdel:   { uz: "O'zingizni o'chirib bo'lmaydi", ru: 'Нельзя удалить самого себя', en: 'You cannot delete yourself' },
   oldpass:   { uz: "Eski parol noto'g'ri", ru: 'Старый пароль неверный', en: 'Old password is wrong' },
   firm:      { uz: 'Nomni yozing', ru: 'Укажите название', en: 'Enter a name' },
-  regclosed: { uz: "Ro'yxatdan o'tish yopiq. Boshliqdan kod so'rang", ru: 'Регистрация закрыта. Спросите код у руководителя', en: 'Registration is closed. Ask your boss for the code' },
-  regcode:   { uz: "Kod noto'g'ri", ru: 'Неверный код', en: 'Wrong code' },
+  regclosed: { uz: "Ro'yxatdan o'tish yopiq. Boshliqqa murojaat qiling", ru: 'Регистрация закрыта. Обратитесь к руководителю', en: 'Registration is closed. Ask your boss' },
+  regmany:   { uz: "Juda ko'p ro'yxatdan o'tish urinishi. Keyinroq urinib ko'ring", ru: 'Слишком много регистраций. Попробуйте позже', en: 'Too many sign-ups. Try again later' },
+  regcode:   { uz: "Kod noto'g'ri. Boshliqdan so'rang", ru: 'Неверный код. Спросите у руководителя', en: 'Wrong code. Ask your boss' },
   codelen:   { uz: "Kod kamida 4 belgi bo'lsin", ru: 'Код не короче 4 символов', en: 'Code must be at least 4 characters' }
 };
 const lang = req => { const l = String(req.headers['x-lang'] || '').slice(0, 2).toLowerCase(); return LANGS.includes(l) ? l : 'uz'; };
@@ -87,6 +88,12 @@ function limited(ip) {
   if (!t || now - t.at > 15 * 60e3) { t = { n: 0, at: now }; tries.set(ip, t); }
   return t.n >= 10;
 }
+const regs = new Map(); // bitta IP dan soatiga ko'pi bilan 15 ta ro'yxatdan o'tish (begona spamdan himoya)
+function regLimited(ip) {
+  const now = Date.now(); let t = regs.get(ip);
+  if (!t || now - t.at > 3600e3) { t = { n: 0, at: now }; regs.set(ip, t); }
+  return t.n >= 15;
+}
 const strike = ip => { const t = tries.get(ip); if (t) t.n++; };
 setInterval(() => { const now = Date.now(); for (const [k, v] of tries) if (now - v.at > 15 * 60e3) tries.delete(k); }, 10 * 60e3).unref();
 
@@ -116,8 +123,9 @@ async function init() {
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
     INSERT INTO settings(key,value) VALUES('firm','SHERA MAKS GROUP MCHJ') ON CONFLICT DO NOTHING;
   `);
-  // Ro'yxatdan o'tish kodi: birinchi marta tasodifiy 6 xonali kod beriladi, boshliq uni Profilda ko'radi va o'zgartiradi
-  await pool.query("INSERT INTO settings(key,value) VALUES('reg_code',$1) ON CONFLICT DO NOTHING", [String(crypto.randomInt(100000, 1000000))]);
+  // Ro'yxatdan o'tish: standart holatda ochiq va kodsiz. Boshliq Profilda xohlasa kod qo'yadi yoki ro'yxatdan o'tishni yopadi
+  await pool.query("INSERT INTO settings(key,value) VALUES('reg_on','1') ON CONFLICT DO NOTHING");
+  await pool.query("INSERT INTO settings(key,value) VALUES('reg_code','') ON CONFLICT DO NOTHING");
 
   const n = await pool.query('SELECT count(*)::int AS n FROM users');
   const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
@@ -158,17 +166,18 @@ app.post('/api/login', wrap(async (req, res) => {
 // Kirish oynasi uchun: firma nomi va ro'yxatdan o'tish ochiqmi
 app.get('/api/public', wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ firm: await getSetting('firm'), reg_open: !!(await getSetting('reg_code')) });
+  res.json({ firm: await getSetting('firm'), reg_open: (await getSetting('reg_on')) !== '0', need_code: !!(await getSetting('reg_code')) });
 }));
 
-// Xodim o'zi ro'yxatdan o'tadi: login va parolni o'zi tanlaydi, boshliq bergan kodni kiritadi. Doim "xodim" darajasi.
+// Xodim o'zi ro'yxatdan o'tadi: login va parolni o'zi tanlaydi (kod faqat boshliq qo'ygan bo'lsa so'raladi). Doim "xodim" darajasi.
 app.post('/api/register', wrap(async (req, res) => {
   const ip = clientIp(req);
   if (limited(ip)) return fail(req, res, 429, 'toomany');
   const b = req.body || {};
+  if ((await getSetting('reg_on')) === '0') return fail(req, res, 403, 'regclosed');
+  if (regLimited(ip)) return fail(req, res, 429, 'regmany');
   const code = await getSetting('reg_code');
-  if (!code) return fail(req, res, 403, 'regclosed');
-  if (!safeEq(str(b.code, 30).toLowerCase(), code.toLowerCase())) { strike(ip); return bad(req, res, 'regcode'); }
+  if (code && !safeEq(str(b.code, 30).toLowerCase(), code.toLowerCase())) { strike(ip); return bad(req, res, 'regcode'); }
   const login = str(b.login, 40).toLowerCase(), name = str(b.full_name, 80), pass = String(b.password || '');
   if (!LOGIN_RE.test(login)) return bad(req, res, 'login');
   if (!name) return bad(req, res, 'fullname');
@@ -179,6 +188,7 @@ app.post('/api/register', wrap(async (req, res) => {
       [login, hashPass(pass), name, str(b.position, 60)]);
     u = r.rows[0];
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
+  regs.get(ip).n++;
   res.json({ token: sign(u.id), user: pub(u) });
 }));
 
@@ -198,6 +208,7 @@ app.get('/api/data', wrap(async (req, res) => {
   if (me.role === 'boss') {
     out.users = (await pool.query('SELECT id,login,full_name,position,role,active FROM users ORDER BY id')).rows.map(pub);
     out.reg_code = await getSetting('reg_code');
+    out.reg_on = (await getSetting('reg_on')) !== '0';
   }
   res.json(out);
 }));
@@ -311,11 +322,14 @@ app.put('/api/firm', need('boss'), wrap(async (req, res) => {
   const f = str((req.body || {}).firm, 60); if (!f) return bad(req, res, 'firm');
   await setSetting('firm', f); res.json({ ok: true });
 }));
-// Ro'yxatdan o'tish kodi (bo'sh = ro'yxatdan o'tish yopiq)
+// Ro'yxatdan o'tish sozlamasi: code (bo'sh = kodsiz) va on (true/false = ochiq/yopiq)
 app.put('/api/regcode', need('boss'), wrap(async (req, res) => {
-  const c = str((req.body || {}).code, 30).replace(/\s+/g, '');
+  const b = req.body || {};
+  const c = str(b.code, 30).replace(/\s+/g, '');
   if (c && c.length < 4) return bad(req, res, 'codelen');
-  await setSetting('reg_code', c); res.json({ ok: true });
+  await setSetting('reg_code', c);
+  if (typeof b.on === 'boolean') await setSetting('reg_on', b.on ? '1' : '0');
+  res.json({ ok: true });
 }));
 
 /* ---------- Telegram bot (ixtiyoriy) ---------- */
