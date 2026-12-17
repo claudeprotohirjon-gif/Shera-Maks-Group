@@ -179,6 +179,40 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 .nav-i{display:block}
 .stat .val{font-size:24px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px}
 .stat .val small{white-space:nowrap;margin-left:0}
+
+.topr{display:flex;align-items:center;gap:8px;flex:none}
+.bell{position:relative;width:38px;height:34px;border-radius:9px;border:1px solid #cfd8dc;color:#cfd8dc;display:grid;place-items:center;opacity:.9}
+.bell svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bn,.nb{position:absolute;min-width:19px;height:19px;border-radius:10px;background:var(--brick);color:#fff;font-size:11px;font-weight:700;font-style:normal;display:grid;place-items:center;padding:0 5px;line-height:1}
+.bn{top:-7px;right:-7px}
+nav button{position:relative}
+.nb{top:0;left:calc(50% + 4px)}
+.objcard{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.objcard .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.objcard .nm{font-family:var(--font-d);font-weight:700;font-size:23px;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.objcard .pc{font-family:var(--font-d);font-weight:700;font-size:23px;flex:none}
+.objcard .nt{color:var(--muted);font-size:13px;margin-top:1px}
+.objcard .spent{font-family:var(--font-d);font-weight:700;font-size:32px;line-height:1.1;margin:8px 0 10px}
+.objcard .spent small{font-family:var(--font);font-size:14px;color:var(--muted);font-weight:600;margin-left:5px}
+.objcard .meta{color:var(--muted);font-size:13px;margin-top:9px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.attn{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--hi);border-radius:14px;padding:13px 14px;margin-bottom:12px;font-weight:600}
+.back-link{color:var(--muted);padding:6px 2px;margin-bottom:2px;font-size:15px;text-decoration:underline}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.acts .btn{flex:1 1 30%;min-width:104px;padding:12px 8px;font-size:14px}
+.notif.unread{border-left:5px solid var(--hi)}
+.notif .s{white-space:normal}
+.item.req .t{white-space:normal}
+.tag.st-pending{background:var(--hi);border-color:var(--hi);color:#1c1c1c}
+.tag.st-approved{background:var(--ok);border-color:var(--ok);color:#fff}
+.tag.st-rejected{color:var(--danger);border-color:var(--danger)}
+.tag.st-bought{background:var(--steel-2);border-color:var(--steel-2);color:#fff}
+.item .tag{margin:0;flex:none}
+.sel{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:10px}
+.ta{width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--line);background:var(--bg);resize:vertical;min-height:56px;margin:6px 0 10px}
+.hint{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);margin:0 0 12px}
+.locrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.locrow button{width:30px;height:30px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:18px;flex:none}
+.kv .lnk{color:var(--text);text-decoration:underline;font-size:14px;text-align:right}
 </style>
 </head>
 <body class="locked">
@@ -219,7 +253,7 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
       <p data-i18n="reg_sub"></p>
       <div class="f"><label for="rName" data-i18n="full_name"></label><input id="rName" maxlength="80" autocomplete="name" required></div>
       <div class="f"><label for="rPos" data-i18n="position_opt"></label><input id="rPos" maxlength="60"></div>
-      <div class="f hide" id="rCodeBox"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph"></div>
+      <div class="f" id="rCodeBox"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph" required></div>
       <div class="f"><label for="rLogin" data-i18n="login_new"></label><input id="rLogin" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
       <div class="f"><label for="rPass" data-i18n="pass_new"></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required></div>
       <div class="f"><label for="rPass2" data-i18n="pass_repeat"></label><input id="rPass2" type="password" autocomplete="new-password" minlength="6" required></div>
@@ -233,7 +267,9 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 
 <header class="top">
   <div class="wrap">
-    <div class="toprow"><small id="hello"></small><div class="langs" id="topLangs"></div></div>
+    <div class="toprow"><small id="hello"></small><div class="topr">
+        <button type="button" class="bell" id="bell" data-act="bell" aria-label="Bildirishnomalar"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><b class="bn hide" id="bellN"></b></button>
+        <div class="langs" id="topLangs"></div></div></div>
     <div class="brand">
       <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
       <h1 id="firmName">SHERA MAKS GROUP MCHJ</h1>
@@ -248,9 +284,9 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 </button>
 
 <nav>
-  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="nav_home"></span></button>
+  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 12h2M13 12h2M9 16h2M13 16h2"/></svg><span data-i18n="nav_obj"></span></button>
   <button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i18n="nav_exp"></span></button>
-  <button data-tab="work"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg><span data-i18n="nav_work"></span></button>
+  <button data-tab="req"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span data-i18n="nav_req"></span><i class="nb hide" id="reqBadge"></i></button>
   <button data-tab="team" id="teamBtn"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg><span data-i18n="nav_team"></span></button>
   <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span data-i18n="nav_prof"></span></button>
 </nav>
@@ -268,8 +304,7 @@ uz: {
   days: ['Yak','Du','Se','Chor','Pay','Ju','Sha'],
   welcome: "Xush kelibsiz", login_sub: "Hisob-kitob tizimiga kirish", login: "Login", password: "Parol", btn_login: "Kirish",
   reg_link: "Ro'yxatdan o'tish", reg_sub: "Login va parolni o'zingiz tanlang", full_name: "Ism familiya",
-  position_opt: "Lavozimingiz (ixtiyoriy)", reg_code: "Ro'yxatdan o'tish kodi", reg_code_ph: "Kodni boshliqdan oling",
-  login_new: "Login o'ylab toping (lotin harflari, raqam)", pass_new: "Parol o'ylab toping (kamida 6 belgi)", pass_repeat: "Parolni takrorlang",
+  position_opt: "Lavozimingiz (ixtiyoriy)", reg_code: "Ro'yxatdan o'tish kodi",   login_new: "Login o'ylab toping (lotin harflari, raqam)", pass_new: "Parol o'ylab toping (kamida 6 belgi)", pass_repeat: "Parolni takrorlang",
   pass_show: "Parolni ko'rsatish", btn_register: "Ro'yxatdan o'tish", back_login: "Kirish sahifasiga qaytish", pass_mismatch: "Parollar bir xil emas",
   need_login: "Login yozing",
   nav_home: "Bosh sahifa", nav_exp: "Xarajatlar", nav_work: "Ishlar", nav_team: "Xodimlar", nav_prof: "Profil",
@@ -284,14 +319,12 @@ uz: {
   today: "Bugun", yesterday: "Kecha", dfmt: "{d}-{m}", percent_aria: "foiz",
   team_none: "Xodimlar yo'q", role_boss: "Boshliq", role_foreman: "Prorab", role_worker: "Xodim", login_lbl: "login: ", disabled: "o'chirilgan",
   team_code_d: "Xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, shu kodni kiritib o'zi kiradi.",
-  team_code_off: "Ro'yxatdan o'tish yopiq. Profil bo'limida ochishingiz mumkin.", team_open_d: "Ro'yxatdan o'tish ochiq: xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, o'zi kiradi. Kod kerak emas.", reg_title: "Xodimlarning ro'yxatdan o'tishi", reg_on_lbl: "Xodimlar o'zi ro'yxatdan o'tishi mumkin", change: "O'zgartirish",
+  team_open_d: "Ro'yxatdan o'tish ochiq: xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, o'zi kiradi. Kod kerak emas.", reg_title: "Xodimlarning ro'yxatdan o'tishi", reg_on_lbl: "Xodimlar o'zi ro'yxatdan o'tishi mumkin", change: "O'zgartirish",
   firm_name: "Firma nomi", save: "Saqlash", saved: "Saqlandi", pass_change: "Parolni almashtirish", pass_old: "Eski parol",
   pass_new2: "Yangi parol (kamida 6 belgi)", pass_btn: "Almashtirish", pass_done: "Parol almashtirildi", logout: "Chiqish", language: "Til",
-  code_box_d: "Xohlasangiz kod qo'ying: u holda xodimlar ro'yxatdan o'tishda shu kodni kiritadi. Bo'sh qoldirsangiz, kod so'ralmaydi.",
-  code_gen: "Yangi kod", code_ph: "Bo'sh = kodsiz",
-  exp_new: "Yangi xarajat", exp_edit: "Xarajatni tahrirlash", exp_what: "Nima olindi", exp_what_ph: "Masalan: Sement M400",
+    code_gen: "Yangi kod",   exp_new: "Yangi xarajat", exp_edit: "Xarajatni tahrirlash", exp_what: "Nima olindi", exp_what_ph: "Masalan: Sement M400",
   qty: "Miqdori", qty_ph: "50 qop", date: "Sana", sum_lbl: "Necha pul ketdi (so'm)", note_opt: "Izoh (ixtiyoriy)",
-  note_ph: "Kimdan olindi, qayerga ishlatiladi...", photo_lbl: "Rasm (chek yoki olingan narsa)", photo_btn: "Rasm olish yoki tanlash",
+  note_ph: "Qayerga ishlatiladi, qo'shimcha izoh...", photo_lbl: "Rasm (chek yoki olingan narsa)", photo_btn: "Rasm olish yoki tanlash",
   photo_rm: "Rasmni olib tashlash", photo_err: "Rasmni o'qib bo'lmadi", cancel: "Bekor",
   d_sum: "Summa", d_by: "Kiritdi", d_note: "Izoh", del: "O'chirish", edit: "Tahrirlash", close: "Yopish",
   enter_what: "Nima olinganini yozing", enter_sum: "Summani kiriting", del_exp_q: "Bu xarajat o'chirilsinmi?", deleted: "O'chirildi",
@@ -301,6 +334,102 @@ uz: {
   user_role: "Kirish darajasi", user_login: "Login (lotin harflari, raqam)", user_pass_new: "Parol (kamida 6 belgi)",
   user_pass_edit: "Yangi parol (o'zgartirmasangiz bo'sh qoldiring)", user_active: "Kirishi mumkin", enter_name: "Ism familiyani yozing",
   del_user_q: "Bu xodim o'chirilsinmi? Uning kiritgan xarajatlari qoladi.",
+  nav_obj: "Obyektlar",
+  nav_req: "Zayavkalar",
+  fab_obj: "Obyekt qo'shish",
+  fab_req: "Zayavka yuborish",
+  obj_new: "Yangi obyekt",
+  obj_edit: "Obyektni tahrirlash",
+  obj_name: "Obyekt nomi",
+  obj_name_ph: "Masalan: 5-uy, Chilonzor",
+  obj_note: "Manzil yoki izoh (ixtiyoriy)",
+  enter_obj: "Obyekt nomini yozing",
+  obj_none_t: "Hali obyekt yo'q",
+  obj_none_boss: "Birinchi obyektni qo'shing. Har bir obyektning xarajatlari, ishlari va zayavkalari alohida hisoblanadi.",
+  obj_none_other: "Boshliq yoki prorab obyekt qo'shgach, shu yerda ko'rinadi.",
+  obj_spent: "Shu obyektga sarflangan",
+  obj_spent_mine: "Siz bu obyektga kiritgan",
+  obj_today: "Bugun shu obyektda",
+  obj_done: "Bajarilgan",
+  obj_jobs_n: "{n} ta ish",
+  obj_exp_n: "{n} ta xarajat",
+  obj_req_n: "{n} ta zayavka kutilmoqda",
+  obj_unassigned: "Obyektsiz",
+  obj_unassigned_d: "Eski yozuvlar. Xarajatni ochib, obyektga biriktiring.",
+  pick_obj: "Obyektni tanlang",
+  pick_obj_first: "Avval obyekt kerak: uni boshliq yoki prorab qo'shadi",
+  all_objs: "Barcha obyektlar",
+  obj_lbl: "Obyekt",
+  del_obj_q: "Bu obyekt o'chirilsinmi? Uning ishlari va zayavkalari ham o'chadi.",
+  sec_jobs: "Ishlar",
+  sec_reqs: "Zayavkalar",
+  sec_exps: "Xarajatlar",
+  no_jobs_obj: "Bu obyektda hali ish yo'q",
+  no_jobs_obj_d: "Prorab yoki boshliq ish qo'shadi va foizini yangilab turadi.",
+  no_exp_obj: "Bu obyektda hali xarajat yo'q",
+  no_req_obj: "Bu obyekt uchun zayavka yo'q",
+  st_pending: "Kutilmoqda",
+  st_approved: "Olishga ruxsat",
+  st_rejected: "Rad etildi",
+  st_bought: "Sotib olindi",
+  req_new: "Yangi zayavka",
+  req_obj: "Qaysi obyekt uchun",
+  req_item: "Nima kerak",
+  req_item_ph: "Masalan: Sement M400",
+  req_qty_ph: "45 kg",
+  req_note_ph: "Nima uchun kerak, qachongacha...",
+  req_send: "Yuborish",
+  enter_item: "Nima kerakligini yozing",
+  req_sent: "Zayavka yuborildi, direktorga xabar ketdi",
+  req_ok: "Olishga ruxsat berildi, yuboruvchiga xabar ketdi",
+  req_rej_done: "Zayavka rad etildi, yuboruvchiga xabar ketdi",
+  req_by: "Yubordi",
+  req_when: "Yuborilgan vaqt",
+  req_status: "Holat",
+  req_dec_by: "Qaror qildi",
+  req_reason: "Sabab yoki izoh",
+  req_reason_ph: "Sabab yoki izoh (ixtiyoriy)",
+  req_approve: "Olishga ruxsat berish",
+  req_reject: "Rad etish",
+  req_buy: "Sotib olindi: xarajat kiritish",
+  req_cancel: "Zayavkani bekor qilish",
+  req_cancel_q: "Zayavka bekor qilinsinmi?",
+  req_del_q: "Zayavka o'chirilsinmi?",
+  req_none_t: "Zayavka yo'q",
+  req_none_boss: "Prorab zayavka yuborsa, shu yerda ko'rinadi va sizga xabar keladi.",
+  req_none_other: "\"Zayavka yuborish\" tugmasi bilan direktorga so'rov yuboring.",
+  rf_pending: "Kutilayotgan",
+  rf_approved: "Ruxsat berilgan",
+  attn_boss: "Javob kutayotgan zayavkalar: {n}",
+  attn_buy: "Olishga ruxsat berilgan zayavkalar: {n}",
+  notifs: "Bildirishnomalar",
+  notifs_none: "Hozircha xabar yo'q",
+  n_req_new: "{by} zayavka yubordi: {object}: {item}",
+  n_req_approved: "Direktor olishga ruxsat berdi: {object}: {item}",
+  n_req_rejected: "Direktor zayavkani rad etdi: {object}: {item}",
+    tg_linked: "Telegramga ulangan: bildirishnomalar botga ham keladi",
+  tg_hint: "Bildirishnomalar Telegramga ham kelishi uchun ilovani Telegramdagi bot orqali oching",
+  reg_code_ph: "Kodni direktordan oling",
+  team_code_off: "Ro'yxatdan o'tish yopiq. Profil bo'limida kod yarating.",
+  code_box_d: "Xodimlar o'zi ro'yxatdan o'tishi uchun shu kodni ularga ayting. Bo'sh qoldirsangiz, ro'yxatdan o'tish yopiladi.",
+  code_ph: "Bo'sh = yopiq",
+  shop_lbl: "Qayerdan olindi (do'kon, bozor)",
+  shop_ph: "Masalan: Chilonzor bozori, Stroy-Mart",
+  addr_lbl: "Manzil (ixtiyoriy)",
+  loc_btn: "Joylashuvni qo'shish",
+  loc_got: "Joylashuv qo'shildi",
+  loc_rm: "Olib tashlash",
+  loc_wait: "Joylashuv aniqlanmoqda...",
+  loc_err: "Joylashuvni aniqlab bo'lmadi. Ruxsat bering yoki manzilni yozing",
+  map_open: "Xaritada ko'rish",
+  buy_hint: "Zayavka bo'yicha sotib olish: do'kon nomi, rasm va joylashuv (yoki manzil) majburiy",
+  buy_need_shop: "Qayerdan olinganini yozing",
+  buy_need_photo: "Rasm qo'shing (chek yoki olingan narsa)",
+  buy_need_loc: "Joylashuvni qo'shing yoki manzilni yozing",
+  d_shop: "Qayerdan olingan",
+  d_addr: "Manzil",
+  req_view_exp: "Xarajatni ko'rish: rasm, joylashuv",
+  n_req_bought: "{by} sotib oldi: {object}: {item}, {sum} so'm ({shop})",
   net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi"
 },
 ru: {
@@ -308,8 +437,7 @@ ru: {
   days: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],
   welcome: "Добро пожаловать", login_sub: "Вход в систему учёта", login: "Логин", password: "Пароль", btn_login: "Войти",
   reg_link: "Регистрация", reg_sub: "Придумайте себе логин и пароль", full_name: "Имя и фамилия",
-  position_opt: "Ваша должность (необязательно)", reg_code: "Код регистрации", reg_code_ph: "Получите код у руководителя",
-  login_new: "Придумайте логин (латинские буквы, цифры)", pass_new: "Придумайте пароль (не короче 6 символов)", pass_repeat: "Повторите пароль",
+  position_opt: "Ваша должность (необязательно)", reg_code: "Код регистрации",   login_new: "Придумайте логин (латинские буквы, цифры)", pass_new: "Придумайте пароль (не короче 6 символов)", pass_repeat: "Повторите пароль",
   pass_show: "Показать пароль", btn_register: "Зарегистрироваться", back_login: "Назад ко входу", pass_mismatch: "Пароли не совпадают",
   need_login: "Введите логин",
   nav_home: "Главная", nav_exp: "Расходы", nav_work: "Работы", nav_team: "Сотрудники", nav_prof: "Профиль",
@@ -324,14 +452,12 @@ ru: {
   today: "Сегодня", yesterday: "Вчера", dfmt: "{d} {m}", percent_aria: "процентов",
   team_none: "Сотрудников нет", role_boss: "Руководитель", role_foreman: "Прораб", role_worker: "Сотрудник", login_lbl: "логин: ", disabled: "отключён",
   team_code_d: "Сотрудники сами регистрируются на сайте: нажимают «Регистрация» и вводят этот код.",
-  team_code_off: "Регистрация закрыта. Её можно открыть в разделе «Профиль».", team_open_d: "Регистрация открыта: сотрудники сами нажимают «Регистрация» на сайте. Код не нужен.", reg_title: "Регистрация сотрудников", reg_on_lbl: "Сотрудники могут регистрироваться сами", change: "Изменить",
+  team_open_d: "Регистрация открыта: сотрудники сами нажимают «Регистрация» на сайте. Код не нужен.", reg_title: "Регистрация сотрудников", reg_on_lbl: "Сотрудники могут регистрироваться сами", change: "Изменить",
   firm_name: "Название фирмы", save: "Сохранить", saved: "Сохранено", pass_change: "Смена пароля", pass_old: "Старый пароль",
   pass_new2: "Новый пароль (не короче 6 символов)", pass_btn: "Заменить", pass_done: "Пароль изменён", logout: "Выйти", language: "Язык",
-  code_box_d: "По желанию задайте код: тогда сотрудники вводят его при регистрации. Если оставить пустым, код не запрашивается.",
-  code_gen: "Новый код", code_ph: "Пусто = без кода",
-  exp_new: "Новый расход", exp_edit: "Редактирование расхода", exp_what: "Что куплено", exp_what_ph: "Например: Цемент М400",
+    code_gen: "Новый код",   exp_new: "Новый расход", exp_edit: "Редактирование расхода", exp_what: "Что куплено", exp_what_ph: "Например: Цемент М400",
   qty: "Количество", qty_ph: "50 мешков", date: "Дата", sum_lbl: "Сколько потрачено (сум)", note_opt: "Примечание (необязательно)",
-  note_ph: "У кого куплено, куда пойдёт...", photo_lbl: "Фото (чек или купленный товар)", photo_btn: "Сделать или выбрать фото",
+  note_ph: "Куда пойдёт, дополнительный комментарий...", photo_lbl: "Фото (чек или купленный товар)", photo_btn: "Сделать или выбрать фото",
   photo_rm: "Убрать фото", photo_err: "Не удалось прочитать фото", cancel: "Отмена",
   d_sum: "Сумма", d_by: "Внёс", d_note: "Примечание", del: "Удалить", edit: "Изменить", close: "Закрыть",
   enter_what: "Укажите, что куплено", enter_sum: "Введите сумму", del_exp_q: "Удалить этот расход?", deleted: "Удалено",
@@ -341,6 +467,102 @@ ru: {
   user_role: "Уровень доступа", user_login: "Логин (латинские буквы, цифры)", user_pass_new: "Пароль (не короче 6 символов)",
   user_pass_edit: "Новый пароль (оставьте пустым, если не меняете)", user_active: "Может входить", enter_name: "Введите имя и фамилию",
   del_user_q: "Удалить этого сотрудника? Внесённые им расходы сохранятся.",
+  nav_obj: "Объекты",
+  nav_req: "Заявки",
+  fab_obj: "Добавить объект",
+  fab_req: "Отправить заявку",
+  obj_new: "Новый объект",
+  obj_edit: "Редактировать объект",
+  obj_name: "Название объекта",
+  obj_name_ph: "Например: Дом 5, Чиланзар",
+  obj_note: "Адрес или заметка (необязательно)",
+  enter_obj: "Укажите название объекта",
+  obj_none_t: "Объектов пока нет",
+  obj_none_boss: "Добавьте первый объект. Расходы, работы и заявки каждого объекта ведутся отдельно.",
+  obj_none_other: "Объекты появятся здесь, когда руководитель или прораб их добавит.",
+  obj_spent: "Потрачено на этот объект",
+  obj_spent_mine: "Внесено вами по этому объекту",
+  obj_today: "Сегодня по объекту",
+  obj_done: "Выполнено",
+  obj_jobs_n: "Работ: {n}",
+  obj_exp_n: "Расходов: {n}",
+  obj_req_n: "Заявок в ожидании: {n}",
+  obj_unassigned: "Без объекта",
+  obj_unassigned_d: "Старые записи. Откройте расход и привяжите его к объекту.",
+  pick_obj: "Выберите объект",
+  pick_obj_first: "Сначала нужен объект: его добавляет руководитель или прораб",
+  all_objs: "Все объекты",
+  obj_lbl: "Объект",
+  del_obj_q: "Удалить этот объект? Его работы и заявки тоже будут удалены.",
+  sec_jobs: "Работы",
+  sec_reqs: "Заявки",
+  sec_exps: "Расходы",
+  no_jobs_obj: "На этом объекте пока нет работ",
+  no_jobs_obj_d: "Прораб или руководитель добавляет работы и обновляет процент.",
+  no_exp_obj: "На этом объекте пока нет расходов",
+  no_req_obj: "По этому объекту заявок нет",
+  st_pending: "Ожидает",
+  st_approved: "Разрешено купить",
+  st_rejected: "Отклонено",
+  st_bought: "Куплено",
+  req_new: "Новая заявка",
+  req_obj: "Для какого объекта",
+  req_item: "Что нужно",
+  req_item_ph: "Например: Цемент М400",
+  req_qty_ph: "45 кг",
+  req_note_ph: "Для чего нужно, к какому сроку...",
+  req_send: "Отправить",
+  enter_item: "Укажите, что нужно",
+  req_sent: "Заявка отправлена, директору ушло уведомление",
+  req_ok: "Покупка разрешена, отправителю ушло уведомление",
+  req_rej_done: "Заявка отклонена, отправителю ушло уведомление",
+  req_by: "Отправил(а)",
+  req_when: "Отправлено",
+  req_status: "Статус",
+  req_dec_by: "Решение принял(а)",
+  req_reason: "Причина или комментарий",
+  req_reason_ph: "Причина или комментарий (необязательно)",
+  req_approve: "Разрешить покупку",
+  req_reject: "Отклонить",
+  req_buy: "Куплено: внести расход",
+  req_cancel: "Отозвать заявку",
+  req_cancel_q: "Отозвать заявку?",
+  req_del_q: "Удалить заявку?",
+  req_none_t: "Заявок нет",
+  req_none_boss: "Когда прораб отправит заявку, она появится здесь, и вам придёт уведомление.",
+  req_none_other: "Кнопкой «Отправить заявку» отправьте запрос директору.",
+  rf_pending: "Ожидают",
+  rf_approved: "Разрешённые",
+  attn_boss: "Заявок ждут решения: {n}",
+  attn_buy: "Заявок, разрешённых к покупке: {n}",
+  notifs: "Уведомления",
+  notifs_none: "Пока нет уведомлений",
+  n_req_new: "{by} отправил(а) заявку: {object}: {item}",
+  n_req_approved: "Директор разрешил купить: {object}: {item}",
+  n_req_rejected: "Директор отклонил заявку: {object}: {item}",
+    tg_linked: "Telegram подключён: уведомления приходят и в бота",
+  tg_hint: "Чтобы уведомления приходили и в Telegram, откройте приложение через бота в Telegram",
+  reg_code_ph: "Получите код у директора",
+  team_code_off: "Регистрация закрыта. Создайте код в разделе «Профиль».",
+  code_box_d: "Сообщите этот код сотрудникам, чтобы они могли зарегистрироваться сами. Если оставить пустым, регистрация будет закрыта.",
+  code_ph: "Пусто = закрыто",
+  shop_lbl: "Где куплено (магазин, рынок)",
+  shop_ph: "Например: рынок Чиланзар, Строй-Март",
+  addr_lbl: "Адрес (необязательно)",
+  loc_btn: "Добавить местоположение",
+  loc_got: "Местоположение добавлено",
+  loc_rm: "Убрать",
+  loc_wait: "Определяем местоположение...",
+  loc_err: "Не удалось определить местоположение. Разрешите доступ или впишите адрес",
+  map_open: "Открыть на карте",
+  buy_hint: "Покупка по заявке: название магазина, фото и местоположение (или адрес) обязательны",
+  buy_need_shop: "Укажите, где куплено",
+  buy_need_photo: "Добавьте фото (чек или купленный товар)",
+  buy_need_loc: "Добавьте местоположение или впишите адрес",
+  d_shop: "Где куплено",
+  d_addr: "Адрес",
+  req_view_exp: "Смотреть расход: фото, местоположение",
+  n_req_bought: "{by} купил(а): {object}: {item}, {sum} сум ({shop})",
   net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка"
 },
 en: {
@@ -348,8 +570,7 @@ en: {
   days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
   welcome: "Welcome", login_sub: "Sign in to the accounting system", login: "Login", password: "Password", btn_login: "Sign in",
   reg_link: "Create an account", reg_sub: "Choose your own login and password", full_name: "Full name",
-  position_opt: "Your position (optional)", reg_code: "Registration code", reg_code_ph: "Get the code from your boss",
-  login_new: "Choose a login (Latin letters, digits)", pass_new: "Choose a password (at least 6 characters)", pass_repeat: "Repeat the password",
+  position_opt: "Your position (optional)", reg_code: "Registration code",   login_new: "Choose a login (Latin letters, digits)", pass_new: "Choose a password (at least 6 characters)", pass_repeat: "Repeat the password",
   pass_show: "Show password", btn_register: "Register", back_login: "Back to sign in", pass_mismatch: "Passwords do not match",
   need_login: "Enter a login",
   nav_home: "Home", nav_exp: "Expenses", nav_work: "Jobs", nav_team: "Staff", nav_prof: "Profile",
@@ -364,14 +585,12 @@ en: {
   today: "Today", yesterday: "Yesterday", dfmt: "{m} {d}", percent_aria: "percent",
   team_none: "No staff", role_boss: "Boss", role_foreman: "Foreman", role_worker: "Worker", login_lbl: "login: ", disabled: "disabled",
   team_code_d: "Staff register themselves: they tap \"Create an account\" and enter this code.",
-  team_code_off: "Registration is closed. You can open it in the Profile tab.", team_open_d: "Registration is open: staff tap \"Create an account\" on the site themselves. No code needed.", reg_title: "Staff sign-up", reg_on_lbl: "Staff can register themselves", change: "Change",
+  team_open_d: "Registration is open: staff tap \"Create an account\" on the site themselves. No code needed.", reg_title: "Staff sign-up", reg_on_lbl: "Staff can register themselves", change: "Change",
   firm_name: "Company name", save: "Save", saved: "Saved", pass_change: "Change password", pass_old: "Old password",
   pass_new2: "New password (at least 6 characters)", pass_btn: "Change", pass_done: "Password changed", logout: "Sign out", language: "Language",
-  code_box_d: "Optionally set a code: staff will then enter it when registering. Leave it empty and no code is asked.",
-  code_gen: "New code", code_ph: "Empty = no code",
-  exp_new: "New expense", exp_edit: "Edit expense", exp_what: "What was bought", exp_what_ph: "E.g. Cement M400",
+    code_gen: "New code",   exp_new: "New expense", exp_edit: "Edit expense", exp_what: "What was bought", exp_what_ph: "E.g. Cement M400",
   qty: "Quantity", qty_ph: "50 bags", date: "Date", sum_lbl: "Amount spent (UZS)", note_opt: "Note (optional)",
-  note_ph: "Where it came from, where it will be used...", photo_lbl: "Photo (receipt or the item)", photo_btn: "Take or choose a photo",
+  note_ph: "Where it will be used, extra comment...", photo_lbl: "Photo (receipt or the item)", photo_btn: "Take or choose a photo",
   photo_rm: "Remove photo", photo_err: "Could not read the photo", cancel: "Cancel",
   d_sum: "Amount", d_by: "Entered by", d_note: "Note", del: "Delete", edit: "Edit", close: "Close",
   enter_what: "Enter what was bought", enter_sum: "Enter the amount", del_exp_q: "Delete this expense?", deleted: "Deleted",
@@ -381,6 +600,102 @@ en: {
   user_role: "Access level", user_login: "Login (Latin letters, digits)", user_pass_new: "Password (at least 6 characters)",
   user_pass_edit: "New password (leave empty to keep it)", user_active: "Can sign in", enter_name: "Enter full name",
   del_user_q: "Delete this staff member? Expenses they entered will stay.",
+  nav_obj: "Sites",
+  nav_req: "Requests",
+  fab_obj: "Add site",
+  fab_req: "New request",
+  obj_new: "New site",
+  obj_edit: "Edit site",
+  obj_name: "Site name",
+  obj_name_ph: "E.g. House 5, Chilanzar",
+  obj_note: "Address or note (optional)",
+  enter_obj: "Enter the site name",
+  obj_none_t: "No sites yet",
+  obj_none_boss: "Add your first site. Expenses, jobs and requests are tracked separately for each site.",
+  obj_none_other: "Sites will appear here once the boss or foreman adds them.",
+  obj_spent: "Spent on this site",
+  obj_spent_mine: "Entered by you for this site",
+  obj_today: "Today on this site",
+  obj_done: "Done",
+  obj_jobs_n: "{n} jobs",
+  obj_exp_n: "{n} expenses",
+  obj_req_n: "{n} requests waiting",
+  obj_unassigned: "No site",
+  obj_unassigned_d: "Old records. Open an expense and assign it to a site.",
+  pick_obj: "Choose a site",
+  pick_obj_first: "A site is needed first: the boss or foreman adds it",
+  all_objs: "All sites",
+  obj_lbl: "Site",
+  del_obj_q: "Delete this site? Its jobs and requests will be deleted too.",
+  sec_jobs: "Jobs",
+  sec_reqs: "Requests",
+  sec_exps: "Expenses",
+  no_jobs_obj: "No jobs on this site yet",
+  no_jobs_obj_d: "The foreman or boss adds jobs and keeps the percent updated.",
+  no_exp_obj: "No expenses on this site yet",
+  no_req_obj: "No requests for this site",
+  st_pending: "Waiting",
+  st_approved: "Approved to buy",
+  st_rejected: "Rejected",
+  st_bought: "Bought",
+  req_new: "New request",
+  req_obj: "For which site",
+  req_item: "What is needed",
+  req_item_ph: "E.g. Cement M400",
+  req_qty_ph: "45 kg",
+  req_note_ph: "What for, by when...",
+  req_send: "Send",
+  enter_item: "Enter what is needed",
+  req_sent: "Request sent, the director has been notified",
+  req_ok: "Approved, the sender has been notified",
+  req_rej_done: "Request rejected, the sender has been notified",
+  req_by: "Sent by",
+  req_when: "Sent",
+  req_status: "Status",
+  req_dec_by: "Decided by",
+  req_reason: "Reason or comment",
+  req_reason_ph: "Reason or comment (optional)",
+  req_approve: "Allow buying",
+  req_reject: "Reject",
+  req_buy: "Bought: add expense",
+  req_cancel: "Cancel request",
+  req_cancel_q: "Cancel this request?",
+  req_del_q: "Delete this request?",
+  req_none_t: "No requests",
+  req_none_boss: "When a foreman sends a request it appears here and you get a notification.",
+  req_none_other: "Use \"New request\" to send a request to the director.",
+  rf_pending: "Waiting",
+  rf_approved: "Approved",
+  attn_boss: "Requests waiting for your decision: {n}",
+  attn_buy: "Requests approved to buy: {n}",
+  notifs: "Notifications",
+  notifs_none: "No notifications yet",
+  n_req_new: "{by} sent a request: {object}: {item}",
+  n_req_approved: "The director approved buying: {object}: {item}",
+  n_req_rejected: "The director rejected the request: {object}: {item}",
+    tg_linked: "Telegram connected: notifications also arrive in the bot",
+  tg_hint: "To get notifications in Telegram too, open the app through the bot in Telegram",
+  reg_code_ph: "Get the code from the director",
+  team_code_off: "Registration is closed. Create a code in the Profile tab.",
+  code_box_d: "Give this code to staff so they can register themselves. Leave it empty to close registration.",
+  code_ph: "Empty = closed",
+  shop_lbl: "Where it was bought (shop, market)",
+  shop_ph: "E.g. Chilanzar market, Stroy-Mart",
+  addr_lbl: "Address (optional)",
+  loc_btn: "Add location",
+  loc_got: "Location added",
+  loc_rm: "Remove",
+  loc_wait: "Getting location...",
+  loc_err: "Could not get the location. Allow access or type the address",
+  map_open: "View on map",
+  buy_hint: "Purchase for a request: shop name, photo and location (or address) are required",
+  buy_need_shop: "Enter where it was bought",
+  buy_need_photo: "Add a photo (receipt or the item)",
+  buy_need_loc: "Add the location or type the address",
+  d_shop: "Bought at",
+  d_addr: "Address",
+  req_view_exp: "View the expense: photo, location",
+  n_req_bought: "{by} bought it: {object}: {item}, {sum} UZS ({shop})",
   net_err: "No internet or the server is not responding", err_generic: "Something went wrong"
 }
 };
@@ -408,8 +723,9 @@ function t(k, p){
 
 /* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
-var db = { me: null, firm: 'SHERA MAKS GROUP MCHJ', expenses: [], works: [], users: [], reg_code: '', reg_on: true };
-var ui = { tab: 'home', filter: 'all', q: '' };
+function emptyDb(){ return { me: null, firm: 'SHERA MAKS GROUP MCHJ', objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
+var db = emptyDb();
+var ui = { tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all' };
 var phCache = {};
 var $ = function(s){ return document.querySelector(s); };
 
@@ -426,7 +742,8 @@ function fdate(s){
   if (s === ymd(y)) return t('yesterday');
   return t('dfmt', { d: Number(p[2]), m: T[LANG].months[Number(p[1])-1] });
 }
-function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, 2800); }
+function ftime(ts){ var d = new Date(Number(ts)); if (isNaN(d.getTime())) return ''; return fdate(ymd(d)) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, 3200); }
 function haptic(){ try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch(e){} }
 function total(list){ return list.reduce(function(a,e){ return a + (Number(e.sum)||0); }, 0); }
 function wall(pct, small){
@@ -438,6 +755,22 @@ function isBoss(){ return !!db.me && db.me.role === 'boss'; }
 function isMgr(){ return !!db.me && db.me.role !== 'worker'; }
 function find(list, id){ return list.filter(function(x){ return String(x.id) === String(id); })[0]; }
 function roleName(r){ return t('role_' + r); }
+
+/* Obyekt bo'yicha saralash: har bir obyektning summasi alohida hisoblanadi, umumiy summa ko'rsatilmaydi */
+function sameObj(v, oid){ return oid === 'none' ? v == null : String(v) === String(oid); }
+function objExps(oid){ return db.expenses.filter(function(e){ return sameObj(e.object_id, oid); }); }
+function objWorks(oid){ return db.works.filter(function(w){ return sameObj(w.object_id, oid); }); }
+function objReqs(oid){ return db.requests.filter(function(r){ return sameObj(r.object_id, oid); }); }
+function objName(id){ var o = find(db.objects, id); return o ? o.name : t('obj_unassigned'); }
+function objOptions(sel, withEmpty){
+  var h = withEmpty ? '<option value="">' + esc(t('pick_obj')) + '</option>' : '';
+  return h + db.objects.map(function(o){ return '<option value="' + o.id + '"' + (String(o.id) === String(sel) ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('');
+}
+function pendingN(){ return db.requests.filter(function(r){ return r.status === 'pending'; }).length; }
+function approvedN(){ return db.requests.filter(function(r){ return r.status === 'approved' && (isMgr() || (db.me && r.user_id === db.me.id)); }).length; }
+function reqBadgeN(){ return isBoss() ? pendingN() : approvedN(); }
+function stTag(s){ return '<span class="tag st-' + s + '">' + esc(t('st_' + s)) + '</span>'; }
+function itemQty(o){ return o.item + (o.qty ? ' \u2014 ' + o.qty : ''); }
 
 /* ---------- Server bilan aloqa ---------- */
 function headers(json){ var h = { 'X-Lang': LANG }; if (token) h.Authorization = 'Bearer ' + token; if (json) h['Content-Type'] = 'application/json'; return h; }
@@ -453,14 +786,15 @@ function api(method, url, body){
 }
 function logout(){
   token = null; try { localStorage.removeItem('sm_token'); } catch(e) {}
-  phCache = {}; db.me = null; closeSheet();
+  phCache = {}; db = emptyDb(); ui.obj = null; closeSheet(); stopPolling();
   $('#login').classList.remove('hide'); document.body.classList.add('locked');
   showForm('login'); applyStatic(); loadPublic();
 }
-function refresh(){ return api('GET', '/api/data').then(function(d){ db = d; if (!db.reg_code) db.reg_code = ''; if (db.reg_on === undefined) db.reg_on = true; applyMe(); render(); }); }
+function setDb(d){ db = d; if (!db.reg_code) db.reg_code = ''; if (!db.notifs) db.notifs = { unread: 0, items: [] }; applyMe(); }
+function refresh(){ return api('GET', '/api/data').then(function(d){ setDb(d); render(); }); }
 function applyMe(){
   $('#teamBtn').classList.toggle('hide', !isBoss());
-  $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' · ' + db.me.position : '') : t('welcome');
+  $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' \u00b7 ' + db.me.position : '') : t('welcome');
 }
 function run(p){ return p.catch(function(e){ toast(e.message); }); }
 function setToken(tok){ token = tok; try { localStorage.setItem('sm_token', tok); } catch(e) {} }
@@ -470,8 +804,6 @@ function loadPublic(){
   return fetch('/api/public', { headers: headers(false) }).then(function(r){ return r.json(); }).then(function(p){
     if (p && p.firm) $('#loginFirm').textContent = p.firm;
     $('#toReg').classList.toggle('hide', !(p && p.reg_open));
-    $('#rCodeBox').classList.toggle('hide', !(p && p.need_code));
-    $('#rCode').required = !!(p && p.need_code);
   }).catch(function(){});
 }
 function showForm(w){
@@ -500,7 +832,15 @@ $('#regForm').addEventListener('submit', function(ev){
     setToken(r.token); $('#rPass').value = ''; $('#rPass2').value = ''; return refresh();
   }).then(enter).catch(function(e){ $('#rErr').textContent = e.message; loadPublic(); });
 });
-function enter(){ $('#login').classList.add('hide'); document.body.classList.remove('locked'); setTab('home'); }
+function enter(){
+  $('#login').classList.add('hide'); document.body.classList.remove('locked'); setTab('home');
+  startPolling(); linkTelegram();
+}
+/* Telegram ichida ochilgan bo'lsa, xodimni botga ulaymiz: shunda bildirishnomalar Telegramga ham keladi */
+function linkTelegram(){
+  if (!tg || !tg.initData || !db.tg_bot) return;
+  api('POST', '/api/tg/link', { initData: tg.initData }).then(function(){ if (db.me && !db.me.tg) { db.me.tg = true; if (ui.tab === 'set') render(); } }).catch(function(){});
+}
 
 /* ---------- Til almashtirish ---------- */
 function renderLangs(){
@@ -515,22 +855,71 @@ function applyStatic(){
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ el.placeholder = t(el.dataset.i18nPh); });
-  applyMe(); renderLangs(); updateFab();
+  $('#bell').setAttribute('aria-label', t('notifs'));
+  applyMe(); renderLangs(); updateFab(); updateBell();
 }
 function setLang(l){
   if (LANGS.indexOf(l) < 0 || l === LANG) return;
   LANG = l; try { localStorage.setItem('sm_lang', l); } catch(e) {}
-  closeSheet(); applyStatic(); if (db.me) render();
+  closeSheet(); applyStatic(); if (db.me) { render(); api('GET', '/api/data').catch(function(){}); }
+}
+
+/* ---------- Bildirishnomalar ---------- */
+function updateBell(){
+  var n = db.notifs ? db.notifs.unread : 0, el = $('#bellN');
+  el.textContent = n > 99 ? '99+' : n; el.classList.toggle('hide', !n);
+  var b = reqBadgeN(), rb = $('#reqBadge'); rb.textContent = b > 99 ? '99+' : b; rb.classList.toggle('hide', !b || !db.me);
+}
+var pollTimer = null;
+function startPolling(){ stopPolling(); pollTimer = setInterval(pollNotifs, 25000); }
+function stopPolling(){ if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+function silentRefresh(){
+  var tag = ((document.activeElement && document.activeElement.tagName) || '');
+  var busy = $('#back').classList.contains('open') || /INPUT|TEXTAREA|SELECT/.test(tag);
+  return api('GET', '/api/data').then(function(d){ setDb(d); updateBell(); if (!busy) render(); });
+}
+function pollNotifs(){
+  if (!token || !db.me || document.hidden) return;
+  api('GET', '/api/notifs').then(function(n){
+    var more = n.unread > db.notifs.unread;
+    db.notifs = n; updateBell();
+    if (more) { haptic(); silentRefresh().catch(function(){}); }
+  }).catch(function(){});
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollNotifs(); });
+function notifText(n){
+  var d = n.data || {};
+  return t('n_' + n.type, { by: d.by || '', object: d.object || '', item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
+}
+function bellSheet(){
+  var items = db.notifs.items || [];
+  var h = '<h3>' + t('notifs') + '</h3>';
+  h += items.length ? '<div class="list">' + items.map(function(n){
+    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
+      '<div class="s" style="color:var(--text);font-size:15px">' + esc(notifText(n)) + '</div>' +
+      (n.data && n.data.note ? '<div class="s">&laquo;' + esc(n.data.note) + '&raquo;</div>' : '') +
+      '<div class="s">' + esc(ftime(n.ts)) + '</div></div></button>';
+  }).join('') + '</div>' : '<div class="empty"><b>' + t('notifs_none') + '</b></div>';
+  h += '<div class="btns" style="margin-top:14px"><button class="btn main" data-act="close">' + t('close') + '</button></div>';
+  openSheet(h);
+  if (db.notifs.unread) { api('POST', '/api/notifs/read', {}).catch(function(){}); db.notifs.unread = 0; updateBell(); }
 }
 
 /* ---------- Ekranlar ---------- */
 function updateFab(){
-  var tab = ui.tab, show = !!db.me && (tab === 'exp' || (tab === 'work' && isMgr()) || (tab === 'team' && isBoss()));
+  var tab = ui.tab, label = '', show = false;
+  if (db.me) {
+    if (tab === 'home' && ui.obj === null && isMgr()) { show = true; label = t('fab_obj'); }
+    else if (tab === 'exp') { show = true; label = t('fab_exp'); }
+    else if (tab === 'req' && !isBoss()) { show = true; label = t('fab_req'); }
+    else if (tab === 'team' && isBoss()) { show = true; label = t('fab_user'); }
+  }
   $('#fab').classList.toggle('hide', !show);
-  $('#fabText').textContent = tab === 'work' ? t('fab_work') : tab === 'team' ? t('fab_user') : t('fab_exp');
+  $('#fabText').textContent = label;
 }
 function setTab(tab){
   if (tab === 'team' && !isBoss()) tab = 'home';
+  if (tab === 'home') ui.obj = null;
   ui.tab = tab;
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === tab); });
   updateFab(); render(); window.scrollTo(0, 0);
@@ -538,8 +927,8 @@ function setTab(tab){
 function render(){
   $('#firmName').textContent = db.firm; document.title = db.firm;
   var v = $('#view');
-  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'work' ? workView() : ui.tab === 'team' ? teamView() : setView();
-  renderLangs(); loadPhotos();
+  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'req' ? reqView() : ui.tab === 'team' ? teamView() : setView();
+  updateFab(); renderLangs(); loadPhotos(); updateBell();
 }
 function loadPhotos(){
   document.querySelectorAll('img[data-ph]').forEach(function(img){
@@ -550,73 +939,121 @@ function loadPhotos(){
     }).catch(function(){});
   });
 }
-function avgProgress(){ return db.works.length ? Math.round(db.works.reduce(function(a,w){ return a + w.pct; }, 0) / db.works.length) : 0; }
 function cmpDate(a,b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts||0) - (a.ts||0); }
 
-function expRow(e){
+function expRow(e, hideObj){
   var th = e.has_photo ? '<img class="thumb" data-ph="' + e.id + '" alt="">' : '<div class="thumb">&#128230;</div>';
   return '<button class="item" data-act="exp" data-id="' + e.id + '">' + th +
     '<div class="mid"><div class="t">' + esc(e.name) + '</div><div class="s">' + fdate(e.date) + (e.qty ? ' &middot; ' + esc(e.qty) : '') +
-    (isMgr() && e.by ? ' &middot; ' + esc(e.by) : '') + '</div></div><div class="amt">' + money(e.sum) + '<small>' + esc(t('cur')) + '</small></div></button>';
-}
-function homeView(){
-  var tdy = today(), tExp = db.expenses.filter(function(e){ return e.date === tdy; }), pr = avgProgress(), cur = esc(t('cur'));
-  var h = '<div class="hero"><div class="lbl">' + (isMgr() ? t('total_spent') : t('my_spent')) + '</div><div class="big">' + money(total(db.expenses)) + '<span>' + cur + '</span></div>' +
-    wall(pr) + '<div class="lbl" style="margin-top:8px">' + t('done_total') + ': <b style="color:var(--text)">' + pr + '%</b> (' + t('jobs_n', { n: db.works.length }) + ')</div></div>';
-  h += '<div class="grid2"><div class="stat"><div class="lbl">' + t('today_exp') + '</div><div class="val">' + money(total(tExp)) + '<small>' + cur + '</small></div></div>' +
-       '<div class="stat"><div class="lbl">' + t('today_items') + '</div><div class="val">' + tExp.length + '<small>' + esc(t('unit_cnt')) + '</small></div></div></div>';
-  var days = [], max = 1, i;
-  for (i = 6; i >= 0; i--) {
-    var d = new Date(); d.setDate(d.getDate() - i);
-    var k = ymd(d), s = total(db.expenses.filter(function(e){ return e.date === k; }));
-    days.push({ k: k, s: s, n: T[LANG].days[d.getDay()] }); if (s > max) max = s;
-  }
-  h += '<div class="sec"><h2>' + t('last7') + '</h2></div><div class="chart"><div class="bars">';
-  days.forEach(function(d){
-    h += '<div class="bar ' + (d.k === tdy ? 'today' : '') + '"><em>' + (d.s ? (d.s >= 1e6 ? (d.s/1e6).toFixed(1) + 'm' : Math.round(d.s/1000) + 'k') : '') + '</em><div style="height:' + Math.max(3, Math.round(d.s / max * 84)) + 'px"></div><span>' + d.n + '</span></div>';
-  });
-  h += '</div></div><div class="sec"><h2>' + t('last_exp') + '</h2><button class="lnk" data-tab-go="exp">' + t('all') + '</button></div>';
-  var last = db.expenses.slice().sort(cmpDate).slice(0, 4);
-  h += last.length ? '<div class="list">' + last.map(expRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_exp_t') + '</b>' + t('no_exp_d') + '</div>';
-  h += '<div class="sec"><h2>' + t('jobs_status') + '</h2><button class="lnk" data-tab-go="work">' + t('all') + '</button></div>';
-  h += db.works.length ? '<div class="list">' + db.works.slice(0,3).map(workRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_work_t') + '</b>' + t('no_work_home') + '</div>';
-  return h;
-}
-function expView(){
-  var filters = [['all', t('all')], ['today', t('f_today')], ['week', t('f_week')], ['month', t('f_month')]];
-  var tdy = today(), now = new Date(), wk = new Date(); wk.setDate(wk.getDate() - 6);
-  var wks = ymd(wk), ms = now.getFullYear() + '-' + pad(now.getMonth()+1);
-  var list = db.expenses.filter(function(e){
-    if (ui.filter === 'today' && e.date !== tdy) return false;
-    if (ui.filter === 'week' && e.date < wks) return false;
-    if (ui.filter === 'month' && e.date.slice(0,7) !== ms) return false;
-    if (ui.q && (e.name + ' ' + (e.note||'') + ' ' + (e.by||'')).toLowerCase().indexOf(ui.q.toLowerCase()) < 0) return false;
-    return true;
-  }).sort(cmpDate);
-  var h = '<input class="search" id="q" type="search" placeholder="' + esc(t('search_ph')) + '" value="' + esc(ui.q) + '">';
-  h += '<div class="filters">' + filters.map(function(f){ return '<button class="chip ' + (ui.filter === f[0] ? 'on' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
-  h += '<div class="total-line"><span>' + t('records_n', { n: list.length }) + '</span><span>' + t('sum_total') + ': <b>' + money(total(list)) + ' ' + esc(t('cur')) + '</b></span></div>';
-  if (!list.length) return h + '<div class="empty"><b>' + t('nothing') + '</b>' + t('nothing_d') + '</div>';
-  var groups = {}, order = [];
-  list.forEach(function(e){ if (!groups[e.date]) { groups[e.date] = []; order.push(e.date); } groups[e.date].push(e); });
-  order.forEach(function(d){
-    h += '<div class="sec" style="margin-top:14px"><h2 style="font-size:18px">' + fdate(d) + '</h2><span style="color:var(--muted);font-size:14px">' + money(total(groups[d])) + ' ' + esc(t('cur')) + '</span></div><div class="list">' + groups[d].map(expRow).join('') + '</div>';
-  });
-  return h;
+    (isMgr() && e.by ? ' &middot; ' + esc(e.by) : '') + (hideObj ? '' : ' &middot; ' + esc(objName(e.object_id))) + '</div></div><div class="amt">' + money(e.sum) + '<small>' + esc(t('cur')) + '</small></div></button>';
 }
 function workRow(w){
   return '<button class="item work" ' + (isMgr() ? 'data-act="work" data-id="' + w.id + '"' : 'style="cursor:default"') + '><div class="row"><div style="min-width:0"><div class="t" style="font-weight:600">' + esc(w.name) + '</div>' +
     (w.note ? '<div class="s">' + esc(w.note) + '</div>' : '') + '</div><div class="pct">' + w.pct + '%</div></div>' + wall(w.pct, true) + '</button>';
 }
-function workView(){
-  if (!db.works.length) return '<div class="empty" style="margin-top:6px"><b>' + t('no_work_t') + '</b>' + t('no_work_ex') + '</div>';
-  return '<div class="list">' + db.works.map(workRow).join('') + '</div>';
+function reqRow(r){
+  return '<button class="item req" data-act="req" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
+    '<div class="s">' + esc(r.object) + ' &middot; ' + esc(r.by || '') + (r.by_pos ? ' (' + esc(r.by_pos) + ')' : '') + ' &middot; ' + esc(ftime(r.ts)) + '</div></div>' + stTag(r.status) + '</button>';
+}
+
+/* Bosh sahifa: obyektlar ro'yxati. Har bir obyekt o'z summasi bilan, hammasi qo'shib hisoblanmaydi */
+function objCard(o, none){
+  var meta = '<span>' + t('obj_exp_n', { n: o.exp_n }) + '</span><span>' + t('obj_jobs_n', { n: o.works_n }) + '</span>' +
+    (o.req_pending && isMgr() ? '<span class="tag st-pending" style="margin:0">' + t('obj_req_n', { n: o.req_pending }) + '</span>' : '');
+  return '<button class="objcard" data-act="openObj" data-id="' + (none ? 'none' : o.id) + '"><div class="row"><div class="nm">' + esc(none ? t('obj_unassigned') : o.name) + '</div><div class="pc">' + o.pct + '%</div></div>' +
+    (!none && o.note ? '<div class="nt">' + esc(o.note) + '</div>' : '') +
+    '<div class="spent">' + money(o.spent) + '<small>' + esc(t('cur')) + '</small></div>' + wall(o.pct, true) + '<div class="meta">' + meta + '</div></button>';
+}
+function homeView(){
+  if (ui.obj !== null) return objView();
+  var h = '', n = reqBadgeN();
+  if (n) h += '<button class="attn" data-tab-go="req">' + esc(t(isBoss() ? 'attn_boss' : 'attn_buy', { n: n })) + '</button>';
+  if (!db.objects.length && !db.orphan) return h + '<div class="empty"><b>' + t('obj_none_t') + '</b>' + t(isMgr() ? 'obj_none_boss' : 'obj_none_other') + '</div>';
+  h += '<div class="list">' + db.objects.map(function(o){ return objCard(o, false); }).join('') + (db.orphan ? objCard(db.orphan, true) : '') + '</div>';
+  return h;
+}
+function chart(list){
+  var tdy = today(), days = [], max = 1, i;
+  for (i = 6; i >= 0; i--) {
+    var d = new Date(); d.setDate(d.getDate() - i);
+    var k = ymd(d), s = total(list.filter(function(e){ return e.date === k; }));
+    days.push({ k: k, s: s, n: T[LANG].days[d.getDay()] }); if (s > max) max = s;
+  }
+  var h = '<div class="chart"><div class="bars">';
+  days.forEach(function(d){
+    h += '<div class="bar ' + (d.k === tdy ? 'today' : '') + '"><em>' + (d.s ? (d.s >= 1e6 ? (d.s/1e6).toFixed(1) + 'm' : Math.round(d.s/1000) + 'k') : '') + '</em><div style="height:' + Math.max(3, Math.round(d.s / max * 84)) + 'px"></div><span>' + d.n + '</span></div>';
+  });
+  return h + '</div></div>';
+}
+/* Bitta obyekt sahifasi */
+function objView(){
+  var none = ui.obj === 'none', o = none ? db.orphan : find(db.objects, ui.obj);
+  if (!o) { ui.obj = null; return homeView(); }
+  var oid = none ? 'none' : o.id, exps = objExps(oid), works = objWorks(oid), reqs = objReqs(oid).sort(function(a,b){ return b.id - a.id; });
+  var tdy = today(), tExp = exps.filter(function(e){ return e.date === tdy; }), cur = esc(t('cur'));
+  var h = '<button class="back-link" data-act="closeObj">&larr; ' + t('nav_obj') + '</button>';
+  h += '<div class="sec" style="margin-top:6px"><h2>' + esc(none ? t('obj_unassigned') : o.name) + '</h2>' + (isMgr() && !none ? '<button class="lnk" data-act="editObj" data-id="' + o.id + '">' + t('edit') + '</button>' : '') + '</div>';
+  if (!none && o.note) h += '<p style="color:var(--muted);margin:-4px 2px 10px">' + esc(o.note) + '</p>';
+  if (none) h += '<p style="color:var(--muted);margin:-4px 2px 10px">' + t('obj_unassigned_d') + '</p>';
+  h += '<div class="hero"><div class="lbl">' + (isMgr() ? t('obj_spent') : t('obj_spent_mine')) + '</div><div class="big">' + money(o.spent) + '<span>' + cur + '</span></div>' +
+    wall(o.pct) + '<div class="lbl" style="margin-top:8px">' + t('obj_done') + ': <b style="color:var(--text)">' + o.pct + '%</b> (' + t('obj_jobs_n', { n: o.works_n }) + ')</div></div>';
+  h += '<div class="grid2"><div class="stat"><div class="lbl">' + t('obj_today') + '</div><div class="val">' + money(total(tExp)) + '<small>' + cur + '</small></div></div>' +
+       '<div class="stat"><div class="lbl">' + t('sec_exps') + '</div><div class="val">' + o.exp_n + '<small>' + esc(t('unit_cnt')) + '</small></div></div></div>';
+  if (!none) {
+    h += '<div class="acts"><button class="btn main" data-act="addExpHere">' + t('fab_exp') + '</button>' +
+      (isMgr() ? '<button class="btn alt" data-act="addWorkHere">' + t('fab_work') + '</button>' : '') +
+      (!isBoss() ? '<button class="btn alt" data-act="addReqHere">' + t('fab_req') + '</button>' : '') + '</div>';
+  }
+  h += '<div class="sec"><h2>' + t('last7') + '</h2></div>' + chart(exps);
+  if (!none) {
+    h += '<div class="sec"><h2>' + t('sec_reqs') + '</h2></div>';
+    h += reqs.length ? '<div class="list">' + reqs.slice(0, 6).map(reqRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_req_obj') + '</b></div>';
+  }
+  h += '<div class="sec"><h2>' + t('sec_jobs') + '</h2></div>';
+  h += works.length ? '<div class="list">' + works.map(workRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_jobs_obj') + '</b>' + t('no_jobs_obj_d') + '</div>';
+  var last = exps.slice().sort(cmpDate);
+  h += '<div class="sec"><h2>' + t('sec_exps') + '</h2>' + (last.length > 8 ? '<button class="lnk" data-act="allExp">' + t('all') + '</button>' : '') + '</div>';
+  h += last.length ? '<div class="list">' + last.slice(0, 8).map(function(e){ return expRow(e, true); }).join('') + '</div>' : '<div class="empty"><b>' + t('no_exp_obj') + '</b></div>';
+  return h;
+}
+function expView(){
+  var filters = [['all', t('all')], ['today', t('f_today')], ['week', t('f_week')], ['month', t('f_month')]];
+  var tdy = today(), now = new Date(), wk = new Date(); wk.setDate(wk.getDate() - 6);
+  var wks = ymd(wk), ms = now.getFullYear() + '-' + pad(now.getMonth()+1), one = ui.fobj !== 'all';
+  var list = db.expenses.filter(function(e){
+    if (one && !sameObj(e.object_id, ui.fobj)) return false;
+    if (ui.filter === 'today' && e.date !== tdy) return false;
+    if (ui.filter === 'week' && e.date < wks) return false;
+    if (ui.filter === 'month' && e.date.slice(0,7) !== ms) return false;
+    if (ui.q && (e.name + ' ' + (e.note||'') + ' ' + (e.by||'') + ' ' + objName(e.object_id)).toLowerCase().indexOf(ui.q.toLowerCase()) < 0) return false;
+    return true;
+  }).sort(cmpDate);
+  var h = '<select class="sel" id="fObjSel"><option value="all"' + (!one ? ' selected' : '') + '>' + esc(t('all_objs')) + '</option>' +
+    db.objects.map(function(o){ return '<option value="' + o.id + '"' + (String(ui.fobj) === String(o.id) ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') +
+    (db.orphan ? '<option value="none"' + (ui.fobj === 'none' ? ' selected' : '') + '>' + esc(t('obj_unassigned')) + '</option>' : '') + '</select>';
+  h += '<input class="search" id="q" type="search" placeholder="' + esc(t('search_ph')) + '" value="' + esc(ui.q) + '">';
+  h += '<div class="filters">' + filters.map(function(f){ return '<button class="chip ' + (ui.filter === f[0] ? 'on' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
+  /* Obyekt tanlanmagan bo'lsa, summalar qo'shilmaydi: har bir obyekt alohida */
+  h += '<div class="total-line"><span>' + t('records_n', { n: list.length }) + '</span>' + (one ? '<span>' + t('sum_total') + ': <b>' + money(total(list)) + ' ' + esc(t('cur')) + '</b></span>' : '') + '</div>';
+  if (!list.length) return h + '<div class="empty"><b>' + t('nothing') + '</b>' + t('nothing_d') + '</div>';
+  var groups = {}, order = [];
+  list.forEach(function(e){ if (!groups[e.date]) { groups[e.date] = []; order.push(e.date); } groups[e.date].push(e); });
+  order.forEach(function(d){
+    h += '<div class="sec" style="margin-top:14px"><h2 style="font-size:18px">' + fdate(d) + '</h2>' + (one ? '<span style="color:var(--muted);font-size:14px">' + money(total(groups[d])) + ' ' + esc(t('cur')) + '</span>' : '') + '</div><div class="list">' + groups[d].map(function(e){ return expRow(e, one); }).join('') + '</div>';
+  });
+  return h;
+}
+function reqView(){
+  var fl = [['all', t('all')], ['pending', t('rf_pending')], ['approved', t('rf_approved')]];
+  var list = db.requests.filter(function(r){ return ui.rf === 'all' || r.status === ui.rf; });
+  var h = '<div class="filters">' + fl.map(function(f){ return '<button class="chip ' + (ui.rf === f[0] ? 'on' : '') + '" data-rf="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
+  if (!list.length) return h + '<div class="empty"><b>' + t('req_none_t') + '</b>' + t(isBoss() ? 'req_none_boss' : 'req_none_other') + '</div>';
+  return h + '<div class="list">' + list.map(reqRow).join('') + '</div>';
 }
 function teamView(){
   var h = '<div class="note">';
-  if (!db.reg_on) h += '<p style="margin:0 0 10px">' + t('team_code_off') + '</p>';
-  else if (db.reg_code) h += '<div>' + t('reg_code') + '</div><span class="code">' + esc(db.reg_code) + '</span><p>' + t('team_code_d') + '</p>';
-  else h += '<p style="margin:0 0 10px">' + t('team_open_d') + '</p>';
+  if (db.reg_code) h += '<div>' + t('reg_code') + '</div><span class="code">' + esc(db.reg_code) + '</span><p>' + t('team_code_d') + '</p>';
+  else h += '<p style="margin:0 0 10px">' + t('team_code_off') + '</p>';
   h += '<button class="btn alt" style="width:100%" data-tab-go="set">' + t('change') + '</button></div>';
   if (!db.users.length) return h + '<div class="empty"><b>' + t('team_none') + '</b></div>';
   return h + '<div class="list">' + db.users.map(function(u){
@@ -629,9 +1066,10 @@ function setView(){
   var m = db.me;
   var h = '<div class="settings"><div class="box"><b>' + esc(m.full_name) + '</b><p style="margin-bottom:0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(m.role)) + '</span>' + esc(m.position) + ' &middot; ' + t('login_lbl') + esc(m.login) + '</p></div>';
   h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
+  if (db.tg_bot) h += '<div class="box"><b>Telegram</b><p style="margin-bottom:0">' + t(m.tg ? 'tg_linked' : 'tg_hint') + '</p></div>';
   if (isBoss()) {
     h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div></div>';
-    h += '<div class="box"><b>' + t('reg_title') + '</b><label class="chk" style="margin:10px 0 4px"><input type="checkbox" id="regOn"' + (db.reg_on ? ' checked' : '') + '><span>' + t('reg_on_lbl') + '</span></label><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
+    h += '<div class="box"><b>' + t('reg_code') + '</b><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
          '<div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveCode">' + t('save') + '</button></div></div>';
   }
   h += '<div class="box"><b>' + t('pass_change') + '</b><div class="f" style="margin-top:10px"><label>' + t('pass_old') + '</label><input id="pOld" type="password" autocomplete="current-password"></div>' +
@@ -640,7 +1078,7 @@ function setView(){
 }
 
 /* ---------- Oynalar ---------- */
-var draft = { changed: false, data: null, existing: null };
+var draft = { changed: false, data: null, existing: null, loc: null };
 function openSheet(html){ $('#sheet').innerHTML = html; $('#back').classList.add('open'); document.body.style.overflow = 'hidden'; loadPhotos(); }
 function closeSheet(){ $('#back').classList.remove('open'); document.body.style.overflow = ''; }
 function showPrev(){
@@ -648,37 +1086,116 @@ function showPrev(){
   $('#prev').innerHTML = src ? '<div class="preview"><img ' + src + ' alt=""><button type="button" data-act="rmPhoto" aria-label="' + esc(t('photo_rm')) + '">&times;</button></div>' : '';
   $('#photoBtn').classList.toggle('hide', !!src); loadPhotos();
 }
-function expForm(e){
-  e = e || {}; draft = { changed: false, data: null, existing: e.has_photo ? e.id : null };
+function showLoc(){
+  var el = $('#locBox'); if (!el) return;
+  el.innerHTML = draft.loc
+    ? '<div class="locrow"><span>&#128205; ' + t('loc_got') + ' (' + Number(draft.loc.lat).toFixed(5) + ', ' + Number(draft.loc.lng).toFixed(5) + ')</span><button type="button" data-act="rmLoc" aria-label="' + esc(t('loc_rm')) + '">&times;</button></div>'
+    : '<button type="button" class="photo-btn" data-act="getLoc" id="locBtn">&#128205; ' + t('loc_btn') + '</button>';
+}
+/* Joylashuvni aniqlash: Telegram ichida LocationManager, aks holda brauzer; ikkalasi ham bo'lmasa manzilni yozish mumkin */
+function getLocation(cb, errcb){
+  var fin = false, timer = setTimeout(function(){ no(); }, 20000);
+  function ok(lat, lng){ if (fin) return; fin = true; clearTimeout(timer); cb(Number(lat), Number(lng)); }
+  function no(){ if (fin) return; fin = true; clearTimeout(timer); errcb(); }
+  function viaBrowser(){
+    if (!navigator.geolocation) return no();
+    try { navigator.geolocation.getCurrentPosition(function(p){ ok(p.coords.latitude, p.coords.longitude); }, no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); } catch(e) { no(); }
+  }
+  var lm = tg && tg.LocationManager;
+  if (lm && lm.init) {
+    try {
+      lm.init(function(){
+        if (lm.isLocationAvailable) lm.getLocation(function(d){ if (d && d.latitude != null) ok(d.latitude, d.longitude); else viaBrowser(); });
+        else viaBrowser();
+      });
+    } catch(e) { viaBrowser(); }
+  } else viaBrowser();
+}
+function curObj(){ return ui.obj !== null && ui.obj !== 'none' ? ui.obj : ''; }
+/* e = mavjud xarajat, pre = oldindan to'ldirish (obyekt, zayavka bo'yicha sotib olish) */
+function expForm(e, pre){
+  e = e || {}; pre = pre || {};
+  if (!db.objects.length) return toast(t('pick_obj_first'));
+  draft = { changed: false, data: null, existing: e.has_photo ? e.id : null, loc: (e.lat != null && e.lng != null) ? { lat: e.lat, lng: e.lng } : null };
+  var oid = e.object_id || pre.object_id || curObj(), locked = !!pre.request_id, star = locked ? ' *' : '';
   openSheet('<h3>' + (e.id ? t('exp_edit') : t('exp_new')) + '</h3>' +
-    '<div class="f"><label>' + t('exp_what') + '</label><input id="fName" placeholder="' + esc(t('exp_what_ph')) + '" maxlength="80" value="' + esc(e.name) + '"></div>' +
-    '<div class="two"><div class="f"><label>' + t('qty') + '</label><input id="fQty" placeholder="' + esc(t('qty_ph')) + '" maxlength="30" value="' + esc(e.qty) + '"></div>' +
+    '<div class="f"><label>' + t('obj_lbl') + '</label><select id="fObj"' + (locked ? ' disabled' : '') + '>' + objOptions(oid, true) + '</select></div>' +
+    '<div class="f"><label>' + t('exp_what') + '</label><input id="fName" placeholder="' + esc(t('exp_what_ph')) + '" maxlength="80" value="' + esc(e.name || pre.name) + '"></div>' +
+    '<div class="two"><div class="f"><label>' + t('qty') + '</label><input id="fQty" placeholder="' + esc(t('qty_ph')) + '" maxlength="30" value="' + esc(e.qty || pre.qty) + '"></div>' +
     '<div class="f"><label>' + t('date') + '</label><input id="fDate" type="date" value="' + (e.date || today()) + '"></div></div>' +
     '<div class="f"><label>' + t('sum_lbl') + '</label><input id="fSum" inputmode="numeric" placeholder="0" value="' + (e.sum ? money(e.sum) : '') + '"></div>' +
+    (locked ? '<p class="hint">' + t('buy_hint') + '</p>' : '') +
+    '<div class="f"><label>' + t('shop_lbl') + star + '</label><input id="fShop" maxlength="100" placeholder="' + esc(t('shop_ph')) + '" value="' + esc(e.shop) + '"></div>' +
+    '<div class="f"><label>' + t('addr_lbl') + '</label><input id="fAddr" maxlength="200" value="' + esc(e.address) + '"><div id="locBox" style="margin-top:8px"></div></div>' +
+    '<div class="f"><label>' + t('photo_lbl') + star + '</label><button type="button" class="photo-btn" data-act="pickPhoto" id="photoBtn">&#128247; ' + t('photo_btn') + '</button><div id="prev"></div></div>' +
     '<div class="f"><label>' + t('note_opt') + '</label><textarea id="fNote" maxlength="300" placeholder="' + esc(t('note_ph')) + '">' + esc(e.note) + '</textarea></div>' +
-    '<div class="f"><label>' + t('photo_lbl') + '</label><button type="button" class="photo-btn" data-act="pickPhoto" id="photoBtn">&#128247; ' + t('photo_btn') + '</button><div id="prev"></div></div>' +
-    '<div class="btns"><button class="btn alt" data-act="close">' + t('cancel') + '</button><button class="btn main" data-act="saveExp" data-id="' + (e.id || '') + '">' + t('save') + '</button></div>');
-  showPrev();
+    '<div class="btns"><button class="btn alt" data-act="close">' + t('cancel') + '</button><button class="btn main" data-act="saveExp" data-id="' + (e.id || '') + '" data-rid="' + (pre.request_id || '') + '" data-oid="' + (locked ? oid : '') + '">' + t('save') + '</button></div>');
+  showPrev(); showLoc();
   $('#fSum').addEventListener('input', function(){ var d = this.value.replace(/\D/g,''); this.value = d ? money(d) : ''; });
 }
 function expDetail(e){
   var canEdit = isMgr() || (db.me && e.user_id === db.me.id);
   openSheet('<h3>' + esc(e.name) + '</h3>' + (e.has_photo ? '<img class="detail-img" data-ph="' + e.id + '" alt="">' : '') +
+    '<div class="kv"><span>' + t('obj_lbl') + '</span><b>' + esc(objName(e.object_id)) + '</b></div>' +
     '<div class="kv"><span>' + t('d_sum') + '</span><b>' + money(e.sum) + ' ' + esc(t('cur')) + '</b></div><div class="kv"><span>' + t('date') + '</span><b>' + fdate(e.date) + '</b></div>' +
     (e.qty ? '<div class="kv"><span>' + t('qty') + '</span><b>' + esc(e.qty) + '</b></div>' : '') +
+    (e.shop ? '<div class="kv"><span>' + t('d_shop') + '</span><b style="text-align:right;max-width:65%">' + esc(e.shop) + '</b></div>' : '') +
+    (e.address ? '<div class="kv"><span>' + t('d_addr') + '</span><b style="text-align:right;max-width:65%">' + esc(e.address) + '</b></div>' : '') +
+    (e.lat != null && e.lng != null ? '<div class="kv"><span>&#128205; ' + t('loc_got') + '</span><button class="lnk" data-act="openMap" data-url="https://www.google.com/maps?q=' + Number(e.lat) + ',' + Number(e.lng) + '">' + t('map_open') + '</button></div>' : '') +
     (e.by ? '<div class="kv"><span>' + t('d_by') + '</span><b>' + esc(e.by) + (e.by_pos ? ' (' + esc(e.by_pos) + ')' : '') + '</b></div>' : '') +
     (e.note ? '<div class="kv"><span>' + t('d_note') + '</span><b style="text-align:right;max-width:70%">' + esc(e.note) + '</b></div>' : '') +
     '<div class="btns" style="margin-top:16px">' + (canEdit ? '<button class="btn del" data-act="delExp" data-id="' + e.id + '">' + t('del') + '</button><button class="btn alt" data-act="editExp" data-id="' + e.id + '">' + t('edit') + '</button>' : '') + '<button class="btn main" data-act="close">' + t('close') + '</button></div>');
 }
-function workForm(w){
+function workForm(w, oid){
   w = w || {};
+  if (!db.objects.length) return toast(t('pick_obj_first'));
+  var sel = w.object_id || oid || curObj();
   openSheet('<h3>' + (w.id ? t('work_edit') : t('work_new')) + '</h3>' +
+    '<div class="f"><label>' + t('obj_lbl') + '</label><select id="wObj">' + objOptions(sel, true) + '</select></div>' +
     '<div class="f"><label>' + t('work_name') + '</label><input id="wName" placeholder="' + esc(t('work_name_ph')) + '" maxlength="80" value="' + esc(w.name) + '"></div>' +
     '<div class="f"><label>' + t('note_opt') + '</label><textarea id="wNote" maxlength="300" placeholder="' + esc(t('work_note_ph')) + '">' + esc(w.note) + '</textarea></div>' +
     '<div class="f"><label>' + t('work_done') + '</label><div class="bigpct" id="wPctTxt">' + (w.pct || 0) + '%</div><input class="range" id="wPct" type="range" min="0" max="100" step="5" value="' + (w.pct || 0) + '"></div>' +
     '<div class="btns">' + (w.id ? '<button class="btn del" data-act="delWork" data-id="' + w.id + '">' + t('del') + '</button>' : '<button class="btn alt" data-act="close">' + t('cancel') + '</button>') +
     '<button class="btn main" data-act="saveWork" data-id="' + (w.id || '') + '">' + t('save') + '</button></div>');
   $('#wPct').addEventListener('input', function(){ $('#wPctTxt').textContent = this.value + '%'; });
+}
+function objForm(o){
+  o = o || {};
+  openSheet('<h3>' + (o.id ? t('obj_edit') : t('obj_new')) + '</h3>' +
+    '<div class="f"><label>' + t('obj_name') + '</label><input id="oName" maxlength="80" placeholder="' + esc(t('obj_name_ph')) + '" value="' + esc(o.name) + '"></div>' +
+    '<div class="f"><label>' + t('obj_note') + '</label><textarea id="oNote" maxlength="300">' + esc(o.note) + '</textarea></div>' +
+    '<div class="btns">' + (o.id && isBoss() ? '<button class="btn del" data-act="delObj" data-id="' + o.id + '">' + t('del') + '</button>' : '<button class="btn alt" data-act="close">' + t('cancel') + '</button>') +
+    '<button class="btn main" data-act="saveObj" data-id="' + (o.id || '') + '">' + t('save') + '</button></div>');
+}
+function reqForm(oid){
+  if (!db.objects.length) return toast(t('pick_obj_first'));
+  openSheet('<h3>' + t('req_new') + '</h3>' +
+    '<div class="f"><label>' + t('req_obj') + '</label><select id="qObj">' + objOptions(oid || curObj(), true) + '</select></div>' +
+    '<div class="f"><label>' + t('req_item') + '</label><input id="qItem" maxlength="100" placeholder="' + esc(t('req_item_ph')) + '"></div>' +
+    '<div class="f"><label>' + t('qty') + '</label><input id="qQty" maxlength="30" placeholder="' + esc(t('req_qty_ph')) + '"></div>' +
+    '<div class="f"><label>' + t('note_opt') + '</label><textarea id="qNote" maxlength="300" placeholder="' + esc(t('req_note_ph')) + '"></textarea></div>' +
+    '<div class="btns"><button class="btn alt" data-act="close">' + t('cancel') + '</button><button class="btn main" data-act="saveReq">' + t('req_send') + '</button></div>');
+}
+function reqDetail(r){
+  var mine = db.me && r.user_id === db.me.id, h = '<h3>' + esc(itemQty(r)) + '</h3>';
+  h += '<div class="kv"><span>' + t('obj_lbl') + '</span><b>' + esc(r.object) + '</b></div>' +
+    '<div class="kv"><span>' + t('req_by') + '</span><b>' + esc(r.by || '') + (r.by_pos ? ' (' + esc(r.by_pos) + ')' : '') + '</b></div>' +
+    '<div class="kv"><span>' + t('req_when') + '</span><b>' + esc(ftime(r.ts)) + '</b></div>' +
+    '<div class="kv"><span>' + t('req_status') + '</span><b>' + stTag(r.status) + '</b></div>';
+  if (r.note) h += '<div class="kv"><span>' + t('d_note') + '</span><b style="text-align:right;max-width:70%">' + esc(r.note) + '</b></div>';
+  if (r.dec_by) h += '<div class="kv"><span>' + t('req_dec_by') + '</span><b>' + esc(r.dec_by) + (r.dts ? ', ' + esc(ftime(r.dts)) : '') + '</b></div>';
+  if (r.dec_note) h += '<div class="kv"><span>' + t('req_reason') + '</span><b style="text-align:right;max-width:70%">' + esc(r.dec_note) + '</b></div>';
+  if (isBoss() && r.status === 'pending') {
+    h += '<textarea class="ta" id="rReason" maxlength="300" placeholder="' + esc(t('req_reason_ph')) + '"></textarea>' +
+      '<div class="btns"><button class="btn del" data-act="decide" data-dec="reject" data-id="' + r.id + '">' + t('req_reject') + '</button>' +
+      '<button class="btn main" data-act="decide" data-dec="approve" data-id="' + r.id + '">' + t('req_approve') + '</button></div>';
+  }
+  if (r.status === 'approved' && (isMgr() || mine)) h += '<div class="btns" style="margin-top:14px"><button class="btn main" data-act="buyReq" data-id="' + r.id + '">' + t('req_buy') + '</button></div>';
+  if (r.status === 'bought' && r.expense_id && find(db.expenses, r.expense_id)) h += '<div class="btns" style="margin-top:14px"><button class="btn alt" data-act="exp" data-id="' + r.expense_id + '">' + t('req_view_exp') + '</button></div>';
+  if (!isBoss() && mine && r.status === 'pending') h += '<div class="btns" style="margin-top:14px"><button class="btn del" data-act="cancelReq" data-id="' + r.id + '">' + t('req_cancel') + '</button></div>';
+  if (isBoss() && r.status !== 'pending') h += '<div class="btns" style="margin-top:14px"><button class="btn del" data-act="delReq" data-id="' + r.id + '">' + t('del') + '</button></div>';
+  h += '<div class="btns" style="margin-top:10px"><button class="btn alt" data-act="close">' + t('close') + '</button></div>';
+  openSheet(h);
 }
 function userForm(u){
   u = u || {}; var self = db.me && u.id === db.me.id;
@@ -717,18 +1234,62 @@ $('#file').addEventListener('change', function(){
 
 /* ---------- Harakatlar ---------- */
 function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || t('saved')); haptic(); }); }
+function fail(e){ toast(e.message); refresh().catch(function(){}); }
 var actions = {
-  add: function(){ ui.tab === 'work' ? workForm() : ui.tab === 'team' ? userForm() : expForm(); },
+  add: function(){
+    if (ui.tab === 'team') return userForm();
+    if (ui.tab === 'req') return reqForm();
+    if (ui.tab === 'exp') return expForm(null, { object_id: ui.fobj !== 'all' && ui.fobj !== 'none' ? ui.fobj : '' });
+    objForm();
+  },
   close: closeSheet,
   pickPhoto: function(){ $('#file').click(); },
   rmPhoto: function(){ draft.changed = true; draft.data = null; showPrev(); },
+  getLoc: function(){
+    var b = $('#locBtn'); if (b) { b.disabled = true; b.textContent = '\u{1F4CD} ' + t('loc_wait'); }
+    getLocation(function(lat, lng){ draft.loc = { lat: lat, lng: lng }; showLoc(); }, function(){ toast(t('loc_err')); showLoc(); });
+  },
+  rmLoc: function(){ draft.loc = null; showLoc(); },
+  openMap: function(el){ var u = el.dataset.url; try { if (tg && tg.openLink) return tg.openLink(u); } catch(e) {} window.open(u, '_blank', 'noopener'); },
   logout: logout,
+  bell: bellSheet,
+  notif: function(el){
+    var rid = el.dataset.rid; closeSheet(); ui.rf = 'all'; setTab('req');
+    if (rid) refresh().then(function(){ var r = find(db.requests, rid); if (r) reqDetail(r); }).catch(function(){});
+  },
+  openObj: function(el){ ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
+  closeObj: function(){ ui.obj = null; render(); window.scrollTo(0, 0); },
+  allExp: function(){ ui.fobj = ui.obj === null ? 'all' : ui.obj; ui.filter = 'all'; ui.q = ''; setTab('exp'); },
+  addExpHere: function(){ expForm(null, { object_id: ui.obj }); },
+  addWorkHere: function(){ workForm(null, ui.obj); },
+  addReqHere: function(){ reqForm(ui.obj); },
+  editObj: function(el){ var o = find(db.objects, el.dataset.id); if (o) objForm(o); },
+  saveObj: function(el){
+    var b = { name: $('#oName').value.trim(), note: $('#oNote').value.trim() };
+    if (!b.name) return toast(t('enter_obj'));
+    var id = el.dataset.id;
+    run(api(id ? 'PUT' : 'POST', id ? '/api/objects/' + id : '/api/objects', b).then(function(){ return done(); }));
+  },
+  delObj: function(el){
+    if (!confirm(t('del_obj_q'))) return;
+    run(api('DELETE', '/api/objects/' + el.dataset.id).then(function(){ ui.obj = null; return done(t('deleted')); }));
+  },
   exp: function(el){ var e = find(db.expenses, el.dataset.id); if (e) expDetail(e); },
   editExp: function(el){ var e = find(db.expenses, el.dataset.id); if (e) expForm(e); },
   saveExp: function(el){
-    var b = { name: $('#fName').value.trim(), sum: Number($('#fSum').value.replace(/\D/g,'')), qty: $('#fQty').value.trim(), date: $('#fDate').value || today(), note: $('#fNote').value.trim() };
+    var b = { name: $('#fName').value.trim(), sum: Number($('#fSum').value.replace(/\D/g,'')), qty: $('#fQty').value.trim(), date: $('#fDate').value || today(), note: $('#fNote').value.trim(),
+      object_id: Number(el.dataset.oid || $('#fObj').value) || 0 };
+    if (!b.object_id) return toast(t('pick_obj'));
     if (!b.name) return toast(t('enter_what'));
     if (!b.sum) return toast(t('enter_sum'));
+    b.shop = $('#fShop').value.trim(); b.address = $('#fAddr').value.trim();
+    if (draft.loc) { b.lat = draft.loc.lat; b.lng = draft.loc.lng; } else if (el.dataset.id) { b.lat = null; b.lng = null; }
+    if (el.dataset.rid) {
+      b.request_id = Number(el.dataset.rid);
+      if (!b.shop) return toast(t('buy_need_shop'));
+      if (!(draft.changed ? draft.data : draft.existing)) return toast(t('buy_need_photo'));
+      if (!draft.loc && !b.address) return toast(t('buy_need_loc'));
+    }
     if (draft.changed) b.photo = draft.data;
     var id = el.dataset.id;
     if (id) delete phCache[id];
@@ -740,7 +1301,8 @@ var actions = {
   },
   work: function(el){ var w = find(db.works, el.dataset.id); if (w) workForm(w); },
   saveWork: function(el){
-    var b = { name: $('#wName').value.trim(), note: $('#wNote').value.trim(), pct: Number($('#wPct').value) };
+    var b = { name: $('#wName').value.trim(), note: $('#wNote').value.trim(), pct: Number($('#wPct').value), object_id: Number($('#wObj').value) || 0 };
+    if (!b.object_id) return toast(t('pick_obj'));
     if (!b.name) return toast(t('enter_work'));
     var id = el.dataset.id;
     run(api(id ? 'PUT' : 'POST', id ? '/api/works/' + id : '/api/works', b).then(function(){ return done(); }));
@@ -748,6 +1310,30 @@ var actions = {
   delWork: function(el){
     if (!confirm(t('del_work_q'))) return;
     run(api('DELETE', '/api/works/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
+  },
+  req: function(el){ var r = find(db.requests, el.dataset.id); if (r) reqDetail(r); },
+  saveReq: function(){
+    var b = { object_id: Number($('#qObj').value) || 0, item: $('#qItem').value.trim(), qty: $('#qQty').value.trim(), note: $('#qNote').value.trim() };
+    if (!b.object_id) return toast(t('pick_obj'));
+    if (!b.item) return toast(t('enter_item'));
+    run(api('POST', '/api/requests', b).then(function(){ return done(t('req_sent')); }));
+  },
+  decide: function(el){
+    var act = el.dataset.dec, note = $('#rReason') ? $('#rReason').value.trim() : '';
+    api('PUT', '/api/requests/' + el.dataset.id + '/decide', { action: act, note: note })
+      .then(function(){ return done(t(act === 'approve' ? 'req_ok' : 'req_rej_done')); }).catch(function(e){ closeSheet(); fail(e); });
+  },
+  buyReq: function(el){
+    var r = find(db.requests, el.dataset.id); if (!r) return;
+    expForm(null, { object_id: r.object_id, name: r.item, qty: r.qty, request_id: r.id });
+  },
+  cancelReq: function(el){
+    if (!confirm(t('req_cancel_q'))) return;
+    run(api('DELETE', '/api/requests/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
+  },
+  delReq: function(el){
+    if (!confirm(t('req_del_q'))) return;
+    run(api('DELETE', '/api/requests/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
   },
   user: function(el){ var u = find(db.users, el.dataset.id); if (u) userForm(u); },
   saveUser: function(el){
@@ -767,7 +1353,7 @@ var actions = {
     var a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch(e) { a[0] = Math.floor(Math.random() * 4e9); }
     $('#codeInput').value = String(100000 + (a[0] % 900000));
   },
-  saveCode: function(){ run(api('PUT', '/api/regcode', { code: $('#codeInput').value.trim(), on: $('#regOn').checked }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
+  saveCode: function(){ run(api('PUT', '/api/regcode', { code: $('#codeInput').value.trim() }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
   savePass: function(){
     run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast(t('pass_done')); }));
   }
@@ -780,7 +1366,11 @@ document.addEventListener('click', function(ev){
   if (el && actions[el.dataset.act]) return actions[el.dataset.act](el);
   var tb = el0.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
   var tg2 = el0.closest('[data-tab-go]'); if (tg2) return setTab(tg2.dataset.tabGo);
-  var fl = el0.closest('[data-filter]'); if (fl) { ui.filter = fl.dataset.filter; render(); }
+  var fl = el0.closest('[data-filter]'); if (fl) { ui.filter = fl.dataset.filter; render(); return; }
+  var rf = el0.closest('[data-rf]'); if (rf) { ui.rf = rf.dataset.rf; render(); }
+});
+document.addEventListener('change', function(ev){
+  if (ev.target.id === 'fObjSel') { ui.fobj = ev.target.value; render(); }
 });
 document.addEventListener('input', function(ev){
   if (ev.target.id === 'q') { ui.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} }
