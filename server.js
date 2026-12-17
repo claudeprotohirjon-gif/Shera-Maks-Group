@@ -126,6 +126,8 @@ async function init() {
   // Ro'yxatdan o'tish: standart holatda ochiq va kodsiz. Boshliq Profilda xohlasa kod qo'yadi yoki ro'yxatdan o'tishni yopadi
   await pool.query("INSERT INTO settings(key,value) VALUES('reg_on','1') ON CONFLICT DO NOTHING");
   await pool.query("INSERT INTO settings(key,value) VALUES('reg_code','') ON CONFLICT DO NOTHING");
+  // Bir martalik tozalash: oldingi versiya bazaga tasodifiy kod yozib qo'ygan bo'lishi mumkin, endi standart holat kodsiz
+  if (!(await getSetting('reg_mig'))) { await setSetting('reg_code', ''); await setSetting('reg_on', '1'); await setSetting('reg_mig', '1'); }
 
   const n = await pool.query('SELECT count(*)::int AS n FROM users');
   const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
