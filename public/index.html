@@ -213,6 +213,10 @@ nav button{position:relative}
 .locrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
 .locrow button{width:30px;height:30px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:18px;flex:none}
 .kv .lnk{color:var(--text);text-decoration:underline;font-size:14px;text-align:right}
+.tgban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--hi);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.tgban span{flex:1 1 200px}
+.tgban .btn{padding:8px 14px;min-height:0;flex:none}
+.tgban .x{width:30px;height:30px;border-radius:999px;background:transparent;border:1px solid var(--line);font-size:18px;color:var(--muted);flex:none}
 </style>
 </head>
 <body class="locked">
@@ -430,6 +434,16 @@ uz: {
   d_addr: "Manzil",
   req_view_exp: "Xarajatni ko'rish: rasm, joylashuv",
   n_req_bought: "{by} sotib oldi: {object}: {item}, {sum} so'm ({shop})",
+  tg_title: "Telefonga ovozli xabar (Telegram)",
+  tg_off_d: "Zayavka kelganda telefoningizga SMS kabi ovozli xabar kelishi uchun Telegramni ulang. Tugmani bosing, Telegram ochiladi, u yerda START ni bosing.",
+  tg_on_d: "Ulangan. Zayavka va xabarlar telefoningizga Telegram ovozi bilan keladi. Ovozni Telegram sozlamalaridan o'zgartirasiz.",
+  tg_connect: "Telegramga ulash",
+  tg_test: "Sinov xabarini yuborish",
+  tg_test_ok: "Sinov xabari Telegramga yuborildi",
+  tg_wait: "Telegram ochilmoqda...",
+  tg_done: "Telegram ulandi!",
+  tg_banner: "Zayavka telefoningizga ovozli xabar bo'lib kelishi uchun Telegramni ulang",
+  tg_banner_btn: "Ulash",
   net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi"
 },
 ru: {
@@ -563,6 +577,16 @@ ru: {
   d_addr: "Адрес",
   req_view_exp: "Смотреть расход: фото, местоположение",
   n_req_bought: "{by} купил(а): {object}: {item}, {sum} сум ({shop})",
+  tg_title: "Звуковые уведомления на телефон (Telegram)",
+  tg_off_d: "Подключите Telegram, чтобы при новой заявке на телефон приходило уведомление со звуком, как SMS. Нажмите кнопку, откроется Telegram, там нажмите START.",
+  tg_on_d: "Подключено. Заявки и сообщения приходят на телефон со звуком Telegram. Звук меняется в настройках Telegram.",
+  tg_connect: "Подключить Telegram",
+  tg_test: "Отправить тестовое сообщение",
+  tg_test_ok: "Тестовое сообщение отправлено в Telegram",
+  tg_wait: "Открываем Telegram...",
+  tg_done: "Telegram подключён!",
+  tg_banner: "Подключите Telegram, чтобы заявки приходили на телефон со звуком",
+  tg_banner_btn: "Подключить",
   net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка"
 },
 en: {
@@ -696,6 +720,16 @@ en: {
   d_addr: "Address",
   req_view_exp: "View the expense: photo, location",
   n_req_bought: "{by} bought it: {object}: {item}, {sum} UZS ({shop})",
+  tg_title: "Sound alerts on your phone (Telegram)",
+  tg_off_d: "Connect Telegram to get a sound alert on your phone, like an SMS, when a request arrives. Tap the button, Telegram opens, then tap START.",
+  tg_on_d: "Connected. Requests and updates reach your phone with the Telegram sound. You can change the sound in Telegram settings.",
+  tg_connect: "Connect Telegram",
+  tg_test: "Send a test message",
+  tg_test_ok: "Test message sent to Telegram",
+  tg_wait: "Opening Telegram...",
+  tg_done: "Telegram connected!",
+  tg_banner: "Connect Telegram to get requests on your phone with a sound",
+  tg_banner_btn: "Connect",
   net_err: "No internet or the server is not responding", err_generic: "Something went wrong"
 }
 };
@@ -723,7 +757,7 @@ function t(k, p){
 
 /* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
-function emptyDb(){ return { me: null, firm: 'SHERA MAKS GROUP MCHJ', objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
+function emptyDb(){ return { tg_user: '', me: null, firm: 'SHERA MAKS GROUP MCHJ', objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
 var db = emptyDb();
 var ui = { tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all' };
 var phCache = {};
@@ -837,6 +871,19 @@ function enter(){
   startPolling(); linkTelegram();
 }
 /* Telegram ichida ochilgan bo'lsa, xodimni botga ulaymiz: shunda bildirishnomalar Telegramga ham keladi */
+function inTelegram(){ return !!(tg && tg.initData); }
+function tgBannerOff(){ try { return localStorage.getItem('sm_tgban') === '1'; } catch(e) { return false; } }
+var linkPoll = null;
+function watchLink(){
+  clearInterval(linkPoll); var n = 0;
+  linkPoll = setInterval(function(){
+    n++; if (n > 40 || !token || !db.me) return clearInterval(linkPoll);
+    api('GET', '/api/data').then(function(d){
+      setDb(d); updateBell();
+      if (db.me && db.me.tg) { clearInterval(linkPoll); toast(t('tg_done')); render(); }
+    }).catch(function(){});
+  }, 3000);
+}
 function linkTelegram(){
   if (!tg || !tg.initData || !db.tg_bot) return;
   api('POST', '/api/tg/link', { initData: tg.initData }).then(function(){ if (db.me && !db.me.tg) { db.me.tg = true; if (ui.tab === 'set') render(); } }).catch(function(){});
@@ -967,6 +1014,7 @@ function objCard(o, none){
 function homeView(){
   if (ui.obj !== null) return objView();
   var h = '', n = reqBadgeN();
+  if (db.tg_bot && db.tg_user && db.me && !db.me.tg && !inTelegram() && !tgBannerOff()) h += '<div class="tgban"><span>&#128241; ' + t('tg_banner') + '</span><button class="btn main" data-act="tgConnect">' + t('tg_banner_btn') + '</button><button type="button" class="x" data-act="tgBannerOff" aria-label="x">&times;</button></div>';
   if (n) h += '<button class="attn" data-tab-go="req">' + esc(t(isBoss() ? 'attn_boss' : 'attn_buy', { n: n })) + '</button>';
   if (!db.objects.length && !db.orphan) return h + '<div class="empty"><b>' + t('obj_none_t') + '</b>' + t(isMgr() ? 'obj_none_boss' : 'obj_none_other') + '</div>';
   h += '<div class="list">' + db.objects.map(function(o){ return objCard(o, false); }).join('') + (db.orphan ? objCard(db.orphan, true) : '') + '</div>';
@@ -1066,7 +1114,8 @@ function setView(){
   var m = db.me;
   var h = '<div class="settings"><div class="box"><b>' + esc(m.full_name) + '</b><p style="margin-bottom:0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(m.role)) + '</span>' + esc(m.position) + ' &middot; ' + t('login_lbl') + esc(m.login) + '</p></div>';
   h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
-  if (db.tg_bot) h += '<div class="box"><b>Telegram</b><p style="margin-bottom:0">' + t(m.tg ? 'tg_linked' : 'tg_hint') + '</p></div>';
+  if (db.tg_bot) h += '<div class="box"><b>' + t('tg_title') + '</b><p>' + t(m.tg ? 'tg_on_d' : 'tg_off_d') + '</p><div class="btns">' +
+    (m.tg ? '<button class="btn alt" data-act="tgTest">' + t('tg_test') + '</button>' : (inTelegram() ? '' : '<button class="btn main" data-act="tgConnect">' + t('tg_connect') + '</button>')) + '</div></div>';
   if (isBoss()) {
     h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div></div>';
     h += '<div class="box"><b>' + t('reg_code') + '</b><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
@@ -1250,6 +1299,16 @@ var actions = {
     getLocation(function(lat, lng){ draft.loc = { lat: lat, lng: lng }; showLoc(); }, function(){ toast(t('loc_err')); showLoc(); });
   },
   rmLoc: function(){ draft.loc = null; showLoc(); },
+  tgConnect: function(){
+    toast(t('tg_wait'));
+    run(api('POST', '/api/tg/code').then(function(r){
+      var u = r.url;
+      try { if (tg && tg.openTelegramLink) { tg.openTelegramLink(u); } else { window.open(u, '_blank', 'noopener'); } } catch(e) { window.open(u, '_blank', 'noopener'); }
+      watchLink();
+    }));
+  },
+  tgTest: function(){ run(api('POST', '/api/tg/test').then(function(){ toast(t('tg_test_ok')); })); },
+  tgBannerOff: function(){ try { localStorage.setItem('sm_tgban', '1'); } catch(e) {} render(); },
   openMap: function(el){ var u = el.dataset.url; try { if (tg && tg.openLink) return tg.openLink(u); } catch(e) {} window.open(u, '_blank', 'noopener'); },
   logout: logout,
   bell: bellSheet,
