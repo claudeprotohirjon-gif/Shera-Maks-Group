@@ -219,7 +219,7 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
       <p data-i18n="reg_sub"></p>
       <div class="f"><label for="rName" data-i18n="full_name"></label><input id="rName" maxlength="80" autocomplete="name" required></div>
       <div class="f"><label for="rPos" data-i18n="position_opt"></label><input id="rPos" maxlength="60"></div>
-      <div class="f"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph" required></div>
+      <div class="f hide" id="rCodeBox"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph"></div>
       <div class="f"><label for="rLogin" data-i18n="login_new"></label><input id="rLogin" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
       <div class="f"><label for="rPass" data-i18n="pass_new"></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required></div>
       <div class="f"><label for="rPass2" data-i18n="pass_repeat"></label><input id="rPass2" type="password" autocomplete="new-password" minlength="6" required></div>
@@ -283,12 +283,12 @@ uz: {
   records_n: "{n} ta yozuv", sum_total: "Jami", nothing: "Hech narsa topilmadi", nothing_d: "Sariq tugma bilan yangi xarajat qo'shing.",
   today: "Bugun", yesterday: "Kecha", dfmt: "{d}-{m}", percent_aria: "foiz",
   team_none: "Xodimlar yo'q", role_boss: "Boshliq", role_foreman: "Prorab", role_worker: "Xodim", login_lbl: "login: ", disabled: "o'chirilgan",
-  team_code_d: "Xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, shu kod bilan o'zi kiradi.",
-  team_code_off: "Ro'yxatdan o'tish yopiq. Profil bo'limida kod yarating.", change: "O'zgartirish",
+  team_code_d: "Xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, shu kodni kiritib o'zi kiradi.",
+  team_code_off: "Ro'yxatdan o'tish yopiq. Profil bo'limida ochishingiz mumkin.", team_open_d: "Ro'yxatdan o'tish ochiq: xodimlar saytda \"Ro'yxatdan o'tish\" ni bosib, o'zi kiradi. Kod kerak emas.", reg_title: "Xodimlarning ro'yxatdan o'tishi", reg_on_lbl: "Xodimlar o'zi ro'yxatdan o'tishi mumkin", change: "O'zgartirish",
   firm_name: "Firma nomi", save: "Saqlash", saved: "Saqlandi", pass_change: "Parolni almashtirish", pass_old: "Eski parol",
   pass_new2: "Yangi parol (kamida 6 belgi)", pass_btn: "Almashtirish", pass_done: "Parol almashtirildi", logout: "Chiqish", language: "Til",
-  code_box_d: "Xodimlar o'zi ro'yxatdan o'tishi uchun shu kodni ularga ayting. Bo'sh qoldirsangiz, ro'yxatdan o'tish yopiladi.",
-  code_gen: "Yangi kod", code_ph: "Bo'sh = yopiq",
+  code_box_d: "Xohlasangiz kod qo'ying: u holda xodimlar ro'yxatdan o'tishda shu kodni kiritadi. Bo'sh qoldirsangiz, kod so'ralmaydi.",
+  code_gen: "Yangi kod", code_ph: "Bo'sh = kodsiz",
   exp_new: "Yangi xarajat", exp_edit: "Xarajatni tahrirlash", exp_what: "Nima olindi", exp_what_ph: "Masalan: Sement M400",
   qty: "Miqdori", qty_ph: "50 qop", date: "Sana", sum_lbl: "Necha pul ketdi (so'm)", note_opt: "Izoh (ixtiyoriy)",
   note_ph: "Kimdan olindi, qayerga ishlatiladi...", photo_lbl: "Rasm (chek yoki olingan narsa)", photo_btn: "Rasm olish yoki tanlash",
@@ -324,11 +324,11 @@ ru: {
   today: "Сегодня", yesterday: "Вчера", dfmt: "{d} {m}", percent_aria: "процентов",
   team_none: "Сотрудников нет", role_boss: "Руководитель", role_foreman: "Прораб", role_worker: "Сотрудник", login_lbl: "логин: ", disabled: "отключён",
   team_code_d: "Сотрудники сами регистрируются на сайте: нажимают «Регистрация» и вводят этот код.",
-  team_code_off: "Регистрация закрыта. Создайте код в разделе «Профиль».", change: "Изменить",
+  team_code_off: "Регистрация закрыта. Её можно открыть в разделе «Профиль».", team_open_d: "Регистрация открыта: сотрудники сами нажимают «Регистрация» на сайте. Код не нужен.", reg_title: "Регистрация сотрудников", reg_on_lbl: "Сотрудники могут регистрироваться сами", change: "Изменить",
   firm_name: "Название фирмы", save: "Сохранить", saved: "Сохранено", pass_change: "Смена пароля", pass_old: "Старый пароль",
   pass_new2: "Новый пароль (не короче 6 символов)", pass_btn: "Заменить", pass_done: "Пароль изменён", logout: "Выйти", language: "Язык",
-  code_box_d: "Сообщите этот код сотрудникам, чтобы они могли зарегистрироваться сами. Если оставить пустым, регистрация будет закрыта.",
-  code_gen: "Новый код", code_ph: "Пусто = закрыто",
+  code_box_d: "По желанию задайте код: тогда сотрудники вводят его при регистрации. Если оставить пустым, код не запрашивается.",
+  code_gen: "Новый код", code_ph: "Пусто = без кода",
   exp_new: "Новый расход", exp_edit: "Редактирование расхода", exp_what: "Что куплено", exp_what_ph: "Например: Цемент М400",
   qty: "Количество", qty_ph: "50 мешков", date: "Дата", sum_lbl: "Сколько потрачено (сум)", note_opt: "Примечание (необязательно)",
   note_ph: "У кого куплено, куда пойдёт...", photo_lbl: "Фото (чек или купленный товар)", photo_btn: "Сделать или выбрать фото",
@@ -364,11 +364,11 @@ en: {
   today: "Today", yesterday: "Yesterday", dfmt: "{m} {d}", percent_aria: "percent",
   team_none: "No staff", role_boss: "Boss", role_foreman: "Foreman", role_worker: "Worker", login_lbl: "login: ", disabled: "disabled",
   team_code_d: "Staff register themselves: they tap \"Create an account\" and enter this code.",
-  team_code_off: "Registration is closed. Create a code in the Profile tab.", change: "Change",
+  team_code_off: "Registration is closed. You can open it in the Profile tab.", team_open_d: "Registration is open: staff tap \"Create an account\" on the site themselves. No code needed.", reg_title: "Staff sign-up", reg_on_lbl: "Staff can register themselves", change: "Change",
   firm_name: "Company name", save: "Save", saved: "Saved", pass_change: "Change password", pass_old: "Old password",
   pass_new2: "New password (at least 6 characters)", pass_btn: "Change", pass_done: "Password changed", logout: "Sign out", language: "Language",
-  code_box_d: "Give this code to staff so they can register themselves. Leave it empty to close registration.",
-  code_gen: "New code", code_ph: "Empty = closed",
+  code_box_d: "Optionally set a code: staff will then enter it when registering. Leave it empty and no code is asked.",
+  code_gen: "New code", code_ph: "Empty = no code",
   exp_new: "New expense", exp_edit: "Edit expense", exp_what: "What was bought", exp_what_ph: "E.g. Cement M400",
   qty: "Quantity", qty_ph: "50 bags", date: "Date", sum_lbl: "Amount spent (UZS)", note_opt: "Note (optional)",
   note_ph: "Where it came from, where it will be used...", photo_lbl: "Photo (receipt or the item)", photo_btn: "Take or choose a photo",
@@ -408,7 +408,7 @@ function t(k, p){
 
 /* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
-var db = { me: null, firm: 'SHERA MAKS GROUP MCHJ', expenses: [], works: [], users: [], reg_code: '' };
+var db = { me: null, firm: 'SHERA MAKS GROUP MCHJ', expenses: [], works: [], users: [], reg_code: '', reg_on: true };
 var ui = { tab: 'home', filter: 'all', q: '' };
 var phCache = {};
 var $ = function(s){ return document.querySelector(s); };
@@ -457,7 +457,7 @@ function logout(){
   $('#login').classList.remove('hide'); document.body.classList.add('locked');
   showForm('login'); applyStatic(); loadPublic();
 }
-function refresh(){ return api('GET', '/api/data').then(function(d){ db = d; if (!db.reg_code) db.reg_code = ''; applyMe(); render(); }); }
+function refresh(){ return api('GET', '/api/data').then(function(d){ db = d; if (!db.reg_code) db.reg_code = ''; if (db.reg_on === undefined) db.reg_on = true; applyMe(); render(); }); }
 function applyMe(){
   $('#teamBtn').classList.toggle('hide', !isBoss());
   $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' · ' + db.me.position : '') : t('welcome');
@@ -470,6 +470,8 @@ function loadPublic(){
   return fetch('/api/public', { headers: headers(false) }).then(function(r){ return r.json(); }).then(function(p){
     if (p && p.firm) $('#loginFirm').textContent = p.firm;
     $('#toReg').classList.toggle('hide', !(p && p.reg_open));
+    $('#rCodeBox').classList.toggle('hide', !(p && p.need_code));
+    $('#rCode').required = !!(p && p.need_code);
   }).catch(function(){});
 }
 function showForm(w){
@@ -496,7 +498,7 @@ $('#regForm').addEventListener('submit', function(ev){
     full_name: $('#rName').value, position: $('#rPos').value, code: $('#rCode').value, login: $('#rLogin').value, password: p1
   }).then(function(r){
     setToken(r.token); $('#rPass').value = ''; $('#rPass2').value = ''; return refresh();
-  }).then(enter).catch(function(e){ $('#rErr').textContent = e.message; });
+  }).then(enter).catch(function(e){ $('#rErr').textContent = e.message; loadPublic(); });
 });
 function enter(){ $('#login').classList.add('hide'); document.body.classList.remove('locked'); setTab('home'); }
 
@@ -612,8 +614,9 @@ function workView(){
 }
 function teamView(){
   var h = '<div class="note">';
-  if (db.reg_code) h += '<div>' + t('reg_code') + '</div><span class="code">' + esc(db.reg_code) + '</span><p>' + t('team_code_d') + '</p>';
-  else h += '<p style="margin:0 0 10px">' + t('team_code_off') + '</p>';
+  if (!db.reg_on) h += '<p style="margin:0 0 10px">' + t('team_code_off') + '</p>';
+  else if (db.reg_code) h += '<div>' + t('reg_code') + '</div><span class="code">' + esc(db.reg_code) + '</span><p>' + t('team_code_d') + '</p>';
+  else h += '<p style="margin:0 0 10px">' + t('team_open_d') + '</p>';
   h += '<button class="btn alt" style="width:100%" data-tab-go="set">' + t('change') + '</button></div>';
   if (!db.users.length) return h + '<div class="empty"><b>' + t('team_none') + '</b></div>';
   return h + '<div class="list">' + db.users.map(function(u){
@@ -628,7 +631,7 @@ function setView(){
   h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
   if (isBoss()) {
     h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div></div>';
-    h += '<div class="box"><b>' + t('reg_code') + '</b><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
+    h += '<div class="box"><b>' + t('reg_title') + '</b><label class="chk" style="margin:10px 0 4px"><input type="checkbox" id="regOn"' + (db.reg_on ? ' checked' : '') + '><span>' + t('reg_on_lbl') + '</span></label><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
          '<div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveCode">' + t('save') + '</button></div></div>';
   }
   h += '<div class="box"><b>' + t('pass_change') + '</b><div class="f" style="margin-top:10px"><label>' + t('pass_old') + '</label><input id="pOld" type="password" autocomplete="current-password"></div>' +
@@ -764,7 +767,7 @@ var actions = {
     var a = new Uint32Array(1); try { crypto.getRandomValues(a); } catch(e) { a[0] = Math.floor(Math.random() * 4e9); }
     $('#codeInput').value = String(100000 + (a[0] % 900000));
   },
-  saveCode: function(){ run(api('PUT', '/api/regcode', { code: $('#codeInput').value.trim() }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
+  saveCode: function(){ run(api('PUT', '/api/regcode', { code: $('#codeInput').value.trim(), on: $('#regOn').checked }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); })); },
   savePass: function(){
     run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast(t('pass_done')); }));
   }
