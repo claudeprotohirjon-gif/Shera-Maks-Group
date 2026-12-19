@@ -21,8 +21,11 @@
   --font:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --font-d:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
 }
+:root{color-scheme:light}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a2328;--card:#232f35;--text:#e7ecee;--muted:#8a9aa3;--line:#2b373d;--seg-off:#2b373d;--steel:#0d1214}
 @media (prefers-color-scheme:dark){
-  :root{--bg:#1a2328;--card:#232f35;--text:#e7ecee;--muted:#8a9aa3;--line:#2b373d;--seg-off:#2b373d;--steel:#0d1214}
+  :root:not([data-theme=light]){color-scheme:dark;--bg:#1a2328;--card:#232f35;--text:#e7ecee;--muted:#8a9aa3;--line:#2b373d;--seg-off:#2b373d;--steel:#0d1214}
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -167,7 +170,8 @@ nav button:not(.on)::before{content:"";height:4px;margin-bottom:2px}
 .langs button{padding:6px 11px;min-height:34px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid currentColor;opacity:.85}
 .langs button.on{background:var(--hi);border-color:var(--hi);color:#1c1c1c;opacity:1}
 .top .langs{color:#cfd8dc}
-.login .langs{color:var(--muted);margin-top:2px}
+.login .langs{color:var(--muted);margin-top:2px;flex-wrap:wrap}
+.settings .langs{flex-wrap:wrap}
 .settings .langs{color:var(--muted);flex-wrap:wrap}
 .login .langs{flex-wrap:wrap}
 .linkbtn{display:block;width:100%;margin-top:12px;padding:10px;color:var(--muted);text-decoration:underline;text-align:center;font-size:15px}
@@ -222,6 +226,7 @@ nav button{position:relative}
 body.locked #snow{z-index:85}
 .snowbtn{opacity:.55}.snowbtn.on{opacity:1;color:#9fd3ff;border-color:#9fd3ff}
 </style>
+<script>try{var th=localStorage.getItem('sm_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="82 32 476 476"><rect x="90" y="40" width="460" height="460" rx="96" fill="#263238" stroke="#ffc400" stroke-width="14"/>
@@ -245,6 +250,7 @@ body.locked #snow{z-index:85}
 <div class="login" id="login">
   <div class="box">
     <div class="langs" id="loginLangs"></div>
+    <div class="langs" id="loginThemes" style="margin-top:8px"></div>
     <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
     <h1 id="loginFirm">SHERA MAKS GROUP MCHJ</h1>
 
@@ -310,6 +316,12 @@ body.locked #snow{z-index:85}
 "use strict";
 var T = {
 uz: {
+  look_title: "Ko'rinish",
+  theme_auto: "Avto",
+  theme_light: "Yorug'",
+  theme_dark: "Qorong'i",
+  snow_on: "Qor yoq",
+  snow_off: "Qor o'chiq",
   snow_label: "Qor yog'ishi",
   months: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
   days: ['Yak','Du','Se','Chor','Pay','Ju','Sha'],
@@ -458,6 +470,12 @@ uz: {
   net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi"
 },
 ru: {
+  look_title: "Оформление",
+  theme_auto: "Авто",
+  theme_light: "Светлая",
+  theme_dark: "Тёмная",
+  snow_on: "Снег вкл",
+  snow_off: "Снег выкл",
   snow_label: "Снегопад",
   months: ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
   days: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],
@@ -606,6 +624,12 @@ ru: {
   net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка"
 },
 en: {
+  look_title: "Appearance",
+  theme_auto: "Auto",
+  theme_light: "Light",
+  theme_dark: "Dark",
+  snow_on: "Snow on",
+  snow_off: "Snow off",
   snow_label: "Snowfall",
   months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
   days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
@@ -755,8 +779,9 @@ en: {
 }
 };
 
+var _t0 = ''; try { _t0 = localStorage.getItem('sm_theme') || ''; } catch(e) {}
 var tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#263238'); } catch(e) {} }
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor(((_t0 === 'dark') || (_t0 !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) ? '#0d1214' : '#263238'); } catch(e) {} }
 
 /* ---------- Til ---------- */
 var LANGS = ['uz','ru','en'];
@@ -912,6 +937,7 @@ function linkTelegram(){
 
 /* ---------- Til almashtirish ---------- */
 function renderLangs(){
+  try { renderThemes(); } catch(e) {}
   [['#loginLangs', true], ['#topLangs', false], ['#profLangs', true]].forEach(function(p){
     var el = $(p[0]); if (!el) return;
     el.innerHTML = LANGS.map(function(l){
@@ -1136,6 +1162,7 @@ function setView(){
   var m = db.me;
   var h = '<div class="settings"><div class="box"><b>' + esc(m.full_name) + '</b><p style="margin-bottom:0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(m.role)) + '</span>' + esc(m.position) + ' &middot; ' + t('login_lbl') + esc(m.login) + '</p></div>';
   h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
+  h += '<div class="box"><b>' + t('look_title') + '</b><div class="langs" id="profThemes" style="margin-top:10px"></div><div class="langs" id="profSnow" style="margin-top:8px"></div></div>';
   if (db.tg_bot) h += '<div class="box"><b>' + t('tg_title') + '</b><p>' + t(m.tg ? 'tg_on_d' : 'tg_off_d') + '</p><div class="btns">' +
     (m.tg ? '<button class="btn alt" data-act="tgTest">' + t('tg_test') + '</button>' : (inTelegram() ? '' : '<button class="btn main" data-act="tgConnect">' + t('tg_connect') + '</button>')) + '</div></div>';
   if (isBoss()) {
@@ -1320,6 +1347,7 @@ function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg ||
 function fail(e){ toast(e.message); refresh().catch(function(){}); }
 var actions = {
   snow: function(){ Snow.toggle(); },
+  snowSet: function(el){ Snow.set(el.dataset.v === '1'); },
   add: function(){
     if (ui.tab === 'team') return userForm();
     if (ui.tab === 'req') return reqForm();
@@ -1454,65 +1482,111 @@ var actions = {
     run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast(t('pass_done')); }));
   }
 };
-/* ---------- Qor yog'ishi (yengil, o'chirish tugmasi bor) ---------- */
+/* ---------- Tema (avto / yorug' / qorong'i) ---------- */
+var THEME = 'auto';
+try { var _th = localStorage.getItem('sm_theme'); if (_th === 'dark' || _th === 'light') THEME = _th; } catch(e) {}
+var DARKMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function isDark(){ return THEME === 'dark' || (THEME === 'auto' && !!(DARKMQ && DARKMQ.matches)); }
+function themeBtns(){
+  return [['auto', t('theme_auto')], ['light', '\u2600 ' + t('theme_light')], ['dark', '\u263E ' + t('theme_dark')]].map(function(x){
+    return '<button type="button" data-theme-set="' + x[0] + '" class="' + (THEME === x[0] ? 'on' : '') + '" aria-pressed="' + (THEME === x[0]) + '">' + x[1] + '</button>';
+  }).join('');
+}
+function snowBtns(){
+  var on = Snow.isOn();
+  return [[true, '\u2744 ' + t('snow_on')], [false, t('snow_off')]].map(function(x){
+    return '<button type="button" data-act="snowSet" data-v="' + (x[0] ? '1' : '0') + '" class="' + (on === x[0] ? 'on' : '') + '" aria-pressed="' + (on === x[0]) + '">' + x[1] + '</button>';
+  }).join('');
+}
+function renderThemes(){
+  [['#loginThemes', themeBtns], ['#profThemes', themeBtns], ['#profSnow', snowBtns]].forEach(function(p){ var el = $(p[0]); if (el) el.innerHTML = p[1](); });
+}
+function metaTheme(){
+  var c = isDark() ? '#0d1214' : '#263238', m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c);
+  if (tg) { try { tg.setHeaderColor && tg.setHeaderColor(c); } catch(e) {} }
+}
+function applyTheme(th){
+  THEME = th; var r = document.documentElement;
+  try { if (th === 'auto') localStorage.removeItem('sm_theme'); else localStorage.setItem('sm_theme', th); } catch(e) {}
+  if (th === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', th);
+  metaTheme(); renderThemes(); Snow.refresh();
+}
+if (DARKMQ) { try { DARKMQ.addEventListener('change', function(){ if (THEME === 'auto') { metaTheme(); Snow.refresh(); } }); } catch(e) {} }
+
+/* ---------- Qor yog'ishi: mayda, ko'p, butun ekran bo'ylab ---------- */
 var Snow = (function(){
-  var cv = document.getElementById('snow'), ctx = null, flakes = [], raf = 0, last = 0, W = 0, H = 0, on = false, slow = 0, frames = 0, sprites = [], dark = false, dpr = 1;
+  var cv = document.getElementById('snow'), ctx = null, flakes = [], raf = 0, last = 0, W = 0, H = 0, on = false, slow = 0, frames = 0, sprCrisp = null, sprSoft = null, dpr = 1, wt = 0, mult = 1;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // [ulushi, radius, tezlik, shaffoflik, tebranish, yumshoq]
+  var LAYERS = [
+    { share: .46, r: [.7, 1.3], vy: [16, 30], a: [.38, .62], sw: [5, 12], soft: false },
+    { share: .34, r: [1.4, 2.2], vy: [30, 50], a: [.58, .82], sw: [9, 20], soft: false },
+    { share: .20, r: [2.0, 3.1], vy: [52, 84], a: [.72, .95], sw: [14, 28], soft: true }
+  ];
   function pref(){ try { return localStorage.getItem('sm_snow'); } catch(e) { return null; } }
   function want(){ var p = pref(); if (p === '1') return true; if (p === '0') return false; if (reduce) return false; var m = new Date().getMonth(); return m === 11 || m <= 1; }
-  function mkSprites(){
-    dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); sprites = [];
-    for (var i = 0; i < 4; i++) {
-      var s = 8 + i * 5, c = document.createElement('canvas'); c.width = c.height = s * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
-      var gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(dark ? .55 : .4, dark ? 'rgba(255,255,255,.9)' : 'rgba(205,228,246,.95)'); gr.addColorStop(1, dark ? 'rgba(255,255,255,0)' : 'rgba(140,185,225,0)');
-      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, 6.2832); g.fill(); sprites.push({ c: c, s: s });
+  function sprite(soft){
+    var s = 16, c = document.createElement('canvas'); c.width = c.height = s * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+    var d = isDark(), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    if (d) { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(soft ? .35 : .62, 'rgba(255,255,255,' + (soft ? .8 : 1) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); }
+    else { // yorug' fonda oq ko'rinmaydi: yumshoq muzdek ko'k nuqtalar
+      gr.addColorStop(0, 'rgba(104,150,200,' + (soft ? .8 : 1) + ')'); gr.addColorStop(soft ? .45 : .6, 'rgba(120,164,210,' + (soft ? .6 : .85) + ')'); gr.addColorStop(1, 'rgba(130,172,216,0)');
     }
+    g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, 6.2832); g.fill();
+    return c;
   }
-  function mk(initial){
-    var k = Math.floor(Math.random() * 4), r = sprites[k].s;
-    return { x: Math.random() * W, y: initial ? Math.random() * H : -r - Math.random() * 40, k: k, vy: 18 + k * 9 + Math.random() * 14, ph: Math.random() * 6.28, sw: 8 + Math.random() * 18, sp: .5 + Math.random() * .9, o: .55 + k * .12 };
+  function mkSprites(){ sprCrisp = sprite(false); sprSoft = sprite(true); }
+  function rnd(r){ return r[0] + Math.random() * (r[1] - r[0]); }
+  function mk(L, initial){
+    var rad = rnd(L.r);
+    return { L: L, x: Math.random() * W, y: initial ? Math.random() * H : -rad * 2 - Math.random() * H * .15, r: rad, vy: rnd(L.vy), ph: Math.random() * 6.28, sw: rnd(L.sw), sp: .35 + Math.random() * .7, a: rnd(L.a) * (isDark() ? 1 : 1.1) };
   }
-  function target(){ return Math.max(14, Math.min(Math.round(W * H / 11000), 85)); }
+  function total(){ return Math.max(40, Math.min(Math.round(W * H / 3200 * mult), 200)); }
+  function fill(initial){
+    var n = total(); flakes = [];
+    LAYERS.forEach(function(L){ var k = Math.round(n * L.share); for (var i = 0; i < k; i++) flakes.push(mk(L, true)); });
+  }
   function size(){
     W = window.innerWidth; H = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); mkSprites();
-    var n = target(); while (flakes.length < n) flakes.push(mk(true)); flakes.length = Math.min(flakes.length, n);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); mkSprites(); fill();
   }
-  function frame(ts){
-    try { frame2(ts); } catch(e) { stop(); }
-  }
+  function frame(ts){ try { frame2(ts); } catch(e) { stop(); } }
   function frame2(ts){
     raf = requestAnimationFrame(frame);
-    if (ts - last < 32) return; var dt = Math.min((ts - last) / 1000, .1); last = ts;
-    // sekin telefon: ko'p kadr 50 ms dan oshsa, qorni kamaytiramiz yoki to'xtatamiz
-    frames++; if (dt > .05) slow++; if (frames >= 90) { if (slow > 45) { if (flakes.length > 16) flakes.length = Math.floor(flakes.length / 2); else { stop(true); return; } } frames = 0; slow = 0; }
+    if (ts - last < 30) return; var dt = Math.min((ts - last) / 1000, .1); last = ts; wt += dt;
+    frames++; if (dt > .055) slow++;
+    if (frames >= 90) { if (slow > 45) { if (mult > .3) { mult *= .5; fill(); } else { stop(); return; } } frames = 0; slow = 0; }
     ctx.clearRect(0, 0, W, H);
+    var wind = Math.sin(wt * .23) * 7 + 3;
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i]; f.y += f.vy * dt; f.ph += f.sp * dt;
-      var x = f.x + Math.sin(f.ph) * f.sw, sp = sprites[f.k];
-      if (f.y > H + sp.s) { flakes[i] = mk(false); continue; }
-      ctx.globalAlpha = f.o; ctx.drawImage(sp.c, x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s);
+      var f = flakes[i]; f.y += f.vy * dt; f.ph += f.sp * dt; f.x += wind * dt * (.4 + f.r * .25);
+      if (f.y > H + f.r * 2) { flakes[i] = mk(f.L, false); continue; }
+      if (f.x > W + 20) f.x -= W + 40; else if (f.x < -20) f.x += W + 40;
+      var x = f.x + Math.sin(f.ph) * f.sw, d = f.r * 2 * (f.L.soft ? 1.5 : 1.25);
+      ctx.globalAlpha = f.a; ctx.drawImage(f.L.soft ? sprSoft : sprCrisp, x - d / 2, f.y - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
   }
   function start(){
     if (!cv || !cv.getContext) return;
     if (!ctx) { try { ctx = cv.getContext('2d'); } catch(e) { ctx = null; } if (!ctx) return; }
-    on = true; cv.className = 'on'; size(); last = 0; frames = 0; slow = 0;
+    on = true; cv.className = 'on'; mult = 1; size(); last = 0; frames = 0; slow = 0;
     if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
     paint();
   }
-  function stop(auto){
+  function stop(){
     on = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) { cv.className = ''; if (ctx) ctx.clearRect(0, 0, W, H); } flakes = []; paint();
   }
-  function paint(){ var b = document.getElementById('snowBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
-  function toggle(){ try { localStorage.setItem('sm_snow', on ? '0' : '1'); } catch(e) {} if (on) stop(); else start(); }
-  window.addEventListener('resize', function(){ if (on) size(); });
+  function paint(){ var b = document.getElementById('snowBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } if (typeof renderThemes === 'function') renderThemes(); }
+  function set(v){ try { localStorage.setItem('sm_snow', v ? '1' : '0'); } catch(e) {} if (v === on) return; if (v) start(); else stop(); }
+  function safe(f){ return function(){ try { return f.apply(null, arguments); } catch(e) { try { stop(); } catch(e2) {} } }; }
+  window.addEventListener('resize', function(){ if (on) try { size(); } catch(e) {} });
   document.addEventListener('visibilitychange', function(){ if (!on) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = 0; raf = requestAnimationFrame(frame); } });
-  if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (on) mkSprites(); }); } catch(e) {} }
-  function safe(f){ return function(){ try { return f(); } catch(e) { try { stop(); } catch(e2) {} } }; }
-  return { init: safe(function(){ if (want()) start(); else paint(); }), toggle: safe(toggle) };
+  return {
+    init: safe(function(){ if (want()) start(); else paint(); }),
+    toggle: safe(function(){ set(!on); }), set: safe(set), isOn: function(){ return on; },
+    refresh: safe(function(){ if (on) { mkSprites(); for (var i = 0; i < flakes.length; i++) flakes[i].a = rnd(flakes[i].L.a) * (isDark() ? 1 : 1.1); } })
+  };
 })();
 Snow.init();
 
@@ -1520,6 +1594,7 @@ document.addEventListener('click', function(ev){
   var el0 = ev.target;
   if (el0 === $('#back')) return closeSheet();
   var lg = el0.closest('[data-lang]'); if (lg) return setLang(lg.dataset.lang);
+  var ths = el0.closest('[data-theme-set]'); if (ths) return applyTheme(ths.dataset.themeSet);
   var el = el0.closest('[data-act]');
   if (el && actions[el.dataset.act]) return actions[el.dataset.act](el);
   var tb = el0.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
