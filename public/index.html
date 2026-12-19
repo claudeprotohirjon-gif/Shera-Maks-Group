@@ -425,6 +425,9 @@ uz: {
   loc_rm: "Olib tashlash",
   loc_wait: "Joylashuv aniqlanmoqda...",
   loc_err: "Joylashuvni aniqlab bo'lmadi. Ruxsat bering yoki manzilni yozing",
+  loc_err_denied: "Joylashuvga ruxsat berilmagan. Brauzer sozlamalarida (manzil qatoridagi qulf belgisi) bu sayt uchun «Joylashuv»ni yoqing yoki manzilni yozing",
+  loc_err_off: "Joylashuv topilmadi. Telefonda GPS (Joylashuv)ni yoqing va qayta urining, yoki manzilni yozing",
+  loc_err_tg: "Telegram sozlamalarida bu bot uchun joylashuvga ruxsat bering, yoki manzilni yozing",
   map_open: "Xaritada ko'rish",
   buy_hint: "Zayavka bo'yicha sotib olish: do'kon nomi, rasm va joylashuv (yoki manzil) majburiy",
   buy_need_shop: "Qayerdan olinganini yozing",
@@ -568,6 +571,9 @@ ru: {
   loc_rm: "Убрать",
   loc_wait: "Определяем местоположение...",
   loc_err: "Не удалось определить местоположение. Разрешите доступ или впишите адрес",
+  loc_err_denied: "Доступ к местоположению запрещён. В настройках браузера (значок замка у адреса) разрешите «Местоположение» для сайта или впишите адрес",
+  loc_err_off: "Местоположение не найдено. Включите GPS на телефоне и попробуйте снова или впишите адрес",
+  loc_err_tg: "Разрешите этому боту доступ к местоположению в настройках Telegram или впишите адрес",
   map_open: "Открыть на карте",
   buy_hint: "Покупка по заявке: название магазина, фото и местоположение (или адрес) обязательны",
   buy_need_shop: "Укажите, где куплено",
@@ -711,6 +717,9 @@ en: {
   loc_rm: "Remove",
   loc_wait: "Getting location...",
   loc_err: "Could not get the location. Allow access or type the address",
+  loc_err_denied: "Location access is blocked. In the browser settings (lock icon by the address) allow Location for this site, or type the address",
+  loc_err_off: "Location not found. Turn on GPS on your phone and try again, or type the address",
+  loc_err_tg: "Allow this bot to use your location in Telegram settings, or type the address",
   map_open: "View on map",
   buy_hint: "Purchase for a request: shop name, photo and location (or address) are required",
   buy_need_shop: "Enter where it was bought",
@@ -777,7 +786,7 @@ function fdate(s){
   return t('dfmt', { d: Number(p[2]), m: T[LANG].months[Number(p[1])-1] });
 }
 function ftime(ts){ var d = new Date(Number(ts)); if (isNaN(d.getTime())) return ''; return fdate(ymd(d)) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, 3200); }
+function toast(msg){ var el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function(){ el.classList.remove('show'); }, Math.max(3200, String(msg).length * 60)); }
 function haptic(){ try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch(e){} }
 function total(list){ return list.reduce(function(a,e){ return a + (Number(e.sum)||0); }, 0); }
 function wall(pct, small){
@@ -1143,19 +1152,31 @@ function showLoc(){
 }
 /* Joylashuvni aniqlash: Telegram ichida LocationManager, aks holda brauzer; ikkalasi ham bo'lmasa manzilni yozish mumkin */
 function getLocation(cb, errcb){
-  var fin = false, timer = setTimeout(function(){ no(); }, 20000);
+  var fin = false, timer = setTimeout(function(){ no('timeout'); }, 90000);
   function ok(lat, lng){ if (fin) return; fin = true; clearTimeout(timer); cb(Number(lat), Number(lng)); }
-  function no(){ if (fin) return; fin = true; clearTimeout(timer); errcb(); }
+  function no(why){ if (fin) return; fin = true; clearTimeout(timer); errcb(why); }
   function viaBrowser(){
-    if (!navigator.geolocation) return no();
-    try { navigator.geolocation.getCurrentPosition(function(p){ ok(p.coords.latitude, p.coords.longitude); }, no, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }); } catch(e) { no(); }
+    if (!navigator.geolocation) return no('unavailable');
+    function good(p){ ok(p.coords.latitude, p.coords.longitude); }
+    function fail(e){ no(e && e.code === 1 ? 'denied' : e && e.code === 2 ? 'unavailable' : 'timeout'); }
+    try {
+      navigator.geolocation.getCurrentPosition(good, function(e){
+        if (e && e.code === 1) return fail(e);
+        /* aniq GPS topilmasa (uy ichida, signal kuchsiz) taxminiy joylashuv (Wi-Fi/tarmoq) bilan qayta urinamiz */
+        try { navigator.geolocation.getCurrentPosition(good, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }); } catch(x) { fail(x); }
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    } catch(e) { no('unavailable'); }
   }
   var lm = tg && tg.LocationManager;
   if (lm && lm.init) {
     try {
       lm.init(function(){
-        if (lm.isLocationAvailable) lm.getLocation(function(d){ if (d && d.latitude != null) ok(d.latitude, d.longitude); else viaBrowser(); });
-        else viaBrowser();
+        if (!lm.isLocationAvailable) return viaBrowser();
+        lm.getLocation(function(d){
+          if (d && d.latitude != null) ok(d.latitude, d.longitude);
+          else if (lm.isAccessRequested && !lm.isAccessGranted) { no('tgdenied'); try { lm.openSettings(); } catch(e) {} }
+          else viaBrowser();
+        });
       });
     } catch(e) { viaBrowser(); }
   } else viaBrowser();
@@ -1296,7 +1317,7 @@ var actions = {
   rmPhoto: function(){ draft.changed = true; draft.data = null; showPrev(); },
   getLoc: function(){
     var b = $('#locBtn'); if (b) { b.disabled = true; b.textContent = '\u{1F4CD} ' + t('loc_wait'); }
-    getLocation(function(lat, lng){ draft.loc = { lat: lat, lng: lng }; showLoc(); }, function(){ toast(t('loc_err')); showLoc(); });
+    getLocation(function(lat, lng){ draft.loc = { lat: lat, lng: lng }; showLoc(); }, function(why){ toast(t(why === 'denied' ? 'loc_err_denied' : why === 'unavailable' ? 'loc_err_off' : why === 'tgdenied' ? 'loc_err_tg' : 'loc_err')); showLoc(); });
   },
   rmLoc: function(){ draft.loc = null; showLoc(); },
   tgConnect: function(){
