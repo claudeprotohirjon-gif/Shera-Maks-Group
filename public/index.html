@@ -217,6 +217,10 @@ nav button{position:relative}
 .tgban span{flex:1 1 200px}
 .tgban .btn{padding:8px 14px;min-height:0;flex:none}
 .tgban .x{width:30px;height:30px;border-radius:999px;background:transparent;border:1px solid var(--line);font-size:18px;color:var(--muted);flex:none}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:39;display:none}
+#snow.on{display:block}
+body.locked #snow{z-index:85}
+.snowbtn{opacity:.55}.snowbtn.on{opacity:1;color:#9fd3ff;border-color:#9fd3ff}
 </style>
 </head>
 <body class="locked">
@@ -272,6 +276,7 @@ nav button{position:relative}
 <header class="top">
   <div class="wrap">
     <div class="toprow"><small id="hello"></small><div class="topr">
+        <button type="button" class="bell snowbtn" id="snowBtn" data-act="snow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.6 12 6.8l2.5-2.2M9.5 19.4 12 17.2l2.5 2.2"/></svg></button>
         <button type="button" class="bell" id="bell" data-act="bell" aria-label="Bildirishnomalar"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><b class="bn hide" id="bellN"></b></button>
         <div class="langs" id="topLangs"></div></div></div>
     <div class="brand">
@@ -298,12 +303,14 @@ nav button{position:relative}
 <div class="back" id="back"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="file" accept="image/*" class="hide">
+<canvas id="snow" aria-hidden="true"></canvas>
 
 <script>
 (function(){
 "use strict";
 var T = {
 uz: {
+  snow_label: "Qor yog'ishi",
   months: ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'],
   days: ['Yak','Du','Se','Chor','Pay','Ju','Sha'],
   welcome: "Xush kelibsiz", login_sub: "Hisob-kitob tizimiga kirish", login: "Login", password: "Parol", btn_login: "Kirish",
@@ -451,6 +458,7 @@ uz: {
   net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi"
 },
 ru: {
+  snow_label: "Снегопад",
   months: ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],
   days: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],
   welcome: "Добро пожаловать", login_sub: "Вход в систему учёта", login: "Логин", password: "Пароль", btn_login: "Войти",
@@ -598,6 +606,7 @@ ru: {
   net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка"
 },
 en: {
+  snow_label: "Snowfall",
   months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
   days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
   welcome: "Welcome", login_sub: "Sign in to the accounting system", login: "Login", password: "Password", btn_login: "Sign in",
@@ -915,6 +924,7 @@ function applyStatic(){
   document.querySelectorAll('[data-i18n]').forEach(function(el){ el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach(function(el){ el.placeholder = t(el.dataset.i18nPh); });
   $('#bell').setAttribute('aria-label', t('notifs'));
+  $('#snowBtn').setAttribute('aria-label', t('snow_label')); $('#snowBtn').title = t('snow_label');
   applyMe(); renderLangs(); updateFab(); updateBell();
 }
 function setLang(l){
@@ -1309,6 +1319,7 @@ $('#file').addEventListener('change', function(){
 function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || t('saved')); haptic(); }); }
 function fail(e){ toast(e.message); refresh().catch(function(){}); }
 var actions = {
+  snow: function(){ Snow.toggle(); },
   add: function(){
     if (ui.tab === 'team') return userForm();
     if (ui.tab === 'req') return reqForm();
@@ -1443,6 +1454,68 @@ var actions = {
     run(api('POST', '/api/password', { old: $('#pOld').value, new: $('#pNew').value }).then(function(){ $('#pOld').value = ''; $('#pNew').value = ''; toast(t('pass_done')); }));
   }
 };
+/* ---------- Qor yog'ishi (yengil, o'chirish tugmasi bor) ---------- */
+var Snow = (function(){
+  var cv = document.getElementById('snow'), ctx = null, flakes = [], raf = 0, last = 0, W = 0, H = 0, on = false, slow = 0, frames = 0, sprites = [], dark = false, dpr = 1;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pref(){ try { return localStorage.getItem('sm_snow'); } catch(e) { return null; } }
+  function want(){ var p = pref(); if (p === '1') return true; if (p === '0') return false; if (reduce) return false; var m = new Date().getMonth(); return m === 11 || m <= 1; }
+  function mkSprites(){
+    dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); sprites = [];
+    for (var i = 0; i < 4; i++) {
+      var s = 8 + i * 5, c = document.createElement('canvas'); c.width = c.height = s * dpr; var g = c.getContext('2d'); g.scale(dpr, dpr);
+      var gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(dark ? .55 : .4, dark ? 'rgba(255,255,255,.9)' : 'rgba(205,228,246,.95)'); gr.addColorStop(1, dark ? 'rgba(255,255,255,0)' : 'rgba(140,185,225,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, 6.2832); g.fill(); sprites.push({ c: c, s: s });
+    }
+  }
+  function mk(initial){
+    var k = Math.floor(Math.random() * 4), r = sprites[k].s;
+    return { x: Math.random() * W, y: initial ? Math.random() * H : -r - Math.random() * 40, k: k, vy: 18 + k * 9 + Math.random() * 14, ph: Math.random() * 6.28, sw: 8 + Math.random() * 18, sp: .5 + Math.random() * .9, o: .55 + k * .12 };
+  }
+  function target(){ return Math.max(14, Math.min(Math.round(W * H / 11000), 85)); }
+  function size(){
+    W = window.innerWidth; H = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); mkSprites();
+    var n = target(); while (flakes.length < n) flakes.push(mk(true)); flakes.length = Math.min(flakes.length, n);
+  }
+  function frame(ts){
+    try { frame2(ts); } catch(e) { stop(); }
+  }
+  function frame2(ts){
+    raf = requestAnimationFrame(frame);
+    if (ts - last < 32) return; var dt = Math.min((ts - last) / 1000, .1); last = ts;
+    // sekin telefon: ko'p kadr 50 ms dan oshsa, qorni kamaytiramiz yoki to'xtatamiz
+    frames++; if (dt > .05) slow++; if (frames >= 90) { if (slow > 45) { if (flakes.length > 16) flakes.length = Math.floor(flakes.length / 2); else { stop(true); return; } } frames = 0; slow = 0; }
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i]; f.y += f.vy * dt; f.ph += f.sp * dt;
+      var x = f.x + Math.sin(f.ph) * f.sw, sp = sprites[f.k];
+      if (f.y > H + sp.s) { flakes[i] = mk(false); continue; }
+      ctx.globalAlpha = f.o; ctx.drawImage(sp.c, x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function start(){
+    if (!cv || !cv.getContext) return;
+    if (!ctx) { try { ctx = cv.getContext('2d'); } catch(e) { ctx = null; } if (!ctx) return; }
+    on = true; cv.className = 'on'; size(); last = 0; frames = 0; slow = 0;
+    if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+    paint();
+  }
+  function stop(auto){
+    on = false; if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) { cv.className = ''; if (ctx) ctx.clearRect(0, 0, W, H); } flakes = []; paint();
+  }
+  function paint(){ var b = document.getElementById('snowBtn'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+  function toggle(){ try { localStorage.setItem('sm_snow', on ? '0' : '1'); } catch(e) {} if (on) stop(); else start(); }
+  window.addEventListener('resize', function(){ if (on) size(); });
+  document.addEventListener('visibilitychange', function(){ if (!on) return; if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = 0; raf = requestAnimationFrame(frame); } });
+  if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(){ if (on) mkSprites(); }); } catch(e) {} }
+  function safe(f){ return function(){ try { return f(); } catch(e) { try { stop(); } catch(e2) {} } }; }
+  return { init: safe(function(){ if (want()) start(); else paint(); }), toggle: safe(toggle) };
+})();
+Snow.init();
+
 document.addEventListener('click', function(ev){
   var el0 = ev.target;
   if (el0 === $('#back')) return closeSheet();
