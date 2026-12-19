@@ -428,6 +428,7 @@ uz: {
   loc_err_denied: "Joylashuvga ruxsat berilmagan. Brauzer sozlamalarida (manzil qatoridagi qulf belgisi) bu sayt uchun «Joylashuv»ni yoqing yoki manzilni yozing",
   loc_err_off: "Joylashuv topilmadi. Telefonda GPS (Joylashuv)ni yoqing va qayta urining, yoki manzilni yozing",
   loc_err_tg: "Telegram sozlamalarida bu bot uchun joylashuvga ruxsat bering, yoki manzilni yozing",
+  loc_hint: "Brauzer ruxsat so'rayotgan bo'lishi mumkin: manzil qatoridagi joylashuv belgisini bosib «Ruxsat berish»ni tanlang. Yoki manzilni yozing",
   map_open: "Xaritada ko'rish",
   buy_hint: "Zayavka bo'yicha sotib olish: do'kon nomi, rasm va joylashuv (yoki manzil) majburiy",
   buy_need_shop: "Qayerdan olinganini yozing",
@@ -574,6 +575,7 @@ ru: {
   loc_err_denied: "Доступ к местоположению запрещён. В настройках браузера (значок замка у адреса) разрешите «Местоположение» для сайта или впишите адрес",
   loc_err_off: "Местоположение не найдено. Включите GPS на телефоне и попробуйте снова или впишите адрес",
   loc_err_tg: "Разрешите этому боту доступ к местоположению в настройках Telegram или впишите адрес",
+  loc_hint: "Браузер мог запросить разрешение: нажмите значок местоположения в адресной строке и выберите «Разрешить». Или впишите адрес",
   map_open: "Открыть на карте",
   buy_hint: "Покупка по заявке: название магазина, фото и местоположение (или адрес) обязательны",
   buy_need_shop: "Укажите, где куплено",
@@ -720,6 +722,7 @@ en: {
   loc_err_denied: "Location access is blocked. In the browser settings (lock icon by the address) allow Location for this site, or type the address",
   loc_err_off: "Location not found. Turn on GPS on your phone and try again, or type the address",
   loc_err_tg: "Allow this bot to use your location in Telegram settings, or type the address",
+  loc_hint: "Your browser may be asking for permission: click the location icon in the address bar and choose Allow. Or type the address",
   map_open: "View on map",
   buy_hint: "Purchase for a request: shop name, photo and location (or address) are required",
   buy_need_shop: "Enter where it was bought",
@@ -1152,7 +1155,7 @@ function showLoc(){
 }
 /* Joylashuvni aniqlash: Telegram ichida LocationManager, aks holda brauzer; ikkalasi ham bo'lmasa manzilni yozish mumkin */
 function getLocation(cb, errcb){
-  var fin = false, timer = setTimeout(function(){ no('timeout'); }, 90000);
+  var fin = false, timer = setTimeout(function(){ no('timeout'); }, 45000);
   function ok(lat, lng){ if (fin) return; fin = true; clearTimeout(timer); cb(Number(lat), Number(lng)); }
   function no(why){ if (fin) return; fin = true; clearTimeout(timer); errcb(why); }
   function viaBrowser(){
@@ -1317,6 +1320,8 @@ var actions = {
   rmPhoto: function(){ draft.changed = true; draft.data = null; showPrev(); },
   getLoc: function(){
     var b = $('#locBtn'); if (b) { b.disabled = true; b.textContent = '\u{1F4CD} ' + t('loc_wait'); }
+    /* 8 soniyada javob bo'lmasa: brauzer ruxsat so'rayotgan bo'lishi mumkin, belgini ko'rsatamiz */
+    setTimeout(function(){ var x = $('#locBtn'); if (x && x.disabled) toast(t('loc_hint')); }, 8000);
     getLocation(function(lat, lng){ draft.loc = { lat: lat, lng: lng }; showLoc(); }, function(why){ toast(t(why === 'denied' ? 'loc_err_denied' : why === 'unavailable' ? 'loc_err_off' : why === 'tgdenied' ? 'loc_err_tg' : 'loc_err')); showLoc(); });
   },
   rmLoc: function(){ draft.loc = null; showLoc(); },
