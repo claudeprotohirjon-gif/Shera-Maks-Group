@@ -225,6 +225,10 @@ nav button{position:relative}
 #snow.on{display:block}
 body.locked #snow{z-index:85}
 .snowbtn{opacity:.55}.snowbtn.on{opacity:1;color:#9fd3ff;border-color:#9fd3ff}
+.themebtn svg{width:19px;height:19px}
+@media (max-width:480px){
+  .topr{gap:5px}.topr .bell{width:34px}.top .langs{gap:4px}.top .langs button{padding:6px 8px}
+}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
 </head>
@@ -282,6 +286,7 @@ body.locked #snow{z-index:85}
 <header class="top">
   <div class="wrap">
     <div class="toprow"><small id="hello"></small><div class="topr">
+        <button type="button" class="bell themebtn" id="themeBtn" data-act="themeCycle"></button>
         <button type="button" class="bell snowbtn" id="snowBtn" data-act="snow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.6 12 6.8l2.5-2.2M9.5 19.4 12 17.2l2.5 2.2"/></svg></button>
         <button type="button" class="bell" id="bell" data-act="bell" aria-label="Bildirishnomalar"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg><b class="bn hide" id="bellN"></b></button>
         <div class="langs" id="topLangs"></div></div></div>
@@ -1347,6 +1352,7 @@ function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg ||
 function fail(e){ toast(e.message); refresh().catch(function(){}); }
 var actions = {
   snow: function(){ Snow.toggle(); },
+  themeCycle: function(){ var nx = THEME === 'auto' ? 'light' : THEME === 'light' ? 'dark' : 'auto'; applyTheme(nx); toast(themeName(nx)); },
   snowSet: function(el){ Snow.set(el.dataset.v === '1'); },
   add: function(){
     if (ui.tab === 'team') return userForm();
@@ -1498,7 +1504,18 @@ function snowBtns(){
     return '<button type="button" data-act="snowSet" data-v="' + (x[0] ? '1' : '0') + '" class="' + (on === x[0] ? 'on' : '') + '" aria-pressed="' + (on === x[0]) + '">' + x[1] + '</button>';
   }).join('');
 }
+var THEME_ICON = {
+  auto: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>',
+  dark: '<svg viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2z"/></svg>'
+};
+function themeName(th){ return t(th === 'light' ? 'theme_light' : th === 'dark' ? 'theme_dark' : 'theme_auto'); }
+function paintThemeBtn(){
+  var b = document.getElementById('themeBtn'); if (!b) return;
+  b.innerHTML = THEME_ICON[THEME]; var lab = t('look_title') + ': ' + themeName(THEME); b.setAttribute('aria-label', lab); b.title = lab;
+}
 function renderThemes(){
+  paintThemeBtn();
   [['#loginThemes', themeBtns], ['#profThemes', themeBtns], ['#profSnow', snowBtns]].forEach(function(p){ var el = $(p[0]); if (el) el.innerHTML = p[1](); });
 }
 function metaTheme(){
