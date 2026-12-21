@@ -3,6 +3,15 @@ const crypto = require('crypto');
 const path = require('path');
 const { Pool } = require('pg');
 
+/* Hisobot kutubxonalari (Excel va PDF). O'rnatilmagan bo'lsa ham sayt ishlayveradi, faqat hisobotlar o'chiq bo'ladi */
+let ExcelJS = null, PDFDoc = null, FONT_R = null, FONT_B = null;
+try { ExcelJS = require('exceljs'); } catch (e) { console.warn("DIQQAT: exceljs topilmadi, Excel hisobot ishlamaydi (package.json yangilanganmi?)"); }
+try {
+  PDFDoc = require('pdfkit');
+  const fdir = path.join(path.dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
+  FONT_R = path.join(fdir, 'DejaVuSans.ttf'); FONT_B = path.join(fdir, 'DejaVuSans-Bold.ttf');
+} catch (e) { console.warn("DIQQAT: pdfkit yoki shrift topilmadi, PDF hisobot ishlamaydi (package.json yangilanganmi?)"); PDFDoc = null; }
+
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.SECRET || crypto.randomBytes(32).toString('hex');
 const DB_URL = process.env.DATABASE_URL;
@@ -55,7 +64,19 @@ const M = {
   badloc:    { uz: "Joylashuv noto'g'ri", ru: 'Неверное местоположение', en: 'Invalid location' },
   tgnolink:  { uz: "Avval Telegramni ulang", ru: 'Сначала подключите Telegram', en: 'Connect Telegram first' },
   tgnobot:   { uz: "Telegram bot hozir ishlamayapti", ru: 'Telegram-бот сейчас не работает', en: 'The Telegram bot is not running right now' },
-  tgbad:     { uz: "Telegram ma'lumoti noto'g'ri", ru: 'Неверные данные Telegram', en: 'Invalid Telegram data' }
+  tgbad:     { uz: "Telegram ma'lumoti noto'g'ri", ru: 'Неверные данные Telegram', en: 'Invalid Telegram data' },
+  crewname:  { uz: 'Ishchi ismini yozing', ru: 'Укажите имя рабочего', en: "Enter the worker's name" },
+  crewrate:  { uz: "Kunlik haq noto'g'ri", ru: 'Неверная ставка за день', en: 'Invalid daily rate' },
+  crewunits: { uz: "Kun qiymati noto'g'ri", ru: 'Неверное значение дня', en: 'Invalid day value' },
+  crewday:   { uz: "Bu ishchi shu kuni boshqa obyektda ham belgilangan. Bir kunda jami 1 dan oshmasin", ru: 'В этот день рабочий уже отмечен на другом объекте. За день не больше 1 в сумме', en: 'This worker is already marked on another site that day. The day total cannot exceed 1' },
+  crewdate:  { uz: "Bu sanani o'zgartirib bo'lmaydi", ru: 'Эту дату изменить нельзя', en: 'This date cannot be changed' },
+  crewinact: { uz: 'Bu ishchi faol emas', ru: 'Этот рабочий неактивен', en: 'This worker is inactive' },
+  crewhas:   { uz: "Ishchining davomat yoki to'lov yozuvlari bor, o'chirib bo'lmaydi. \"Faol emas\" qilib qo'ying", ru: 'У рабочего есть записи табеля или выплат, удалить нельзя. Сделайте его неактивным', en: 'This worker has attendance or payment records and cannot be deleted. Mark them inactive instead' },
+  payamt:    { uz: "To'lov summasi noto'g'ri", ru: 'Неверная сумма выплаты', en: 'Invalid payment amount' },
+  objhascrew:{ uz: "Bu obyektda ishchilar davomati bor, o'chirib bo'lmaydi", ru: 'На объекте есть записи табеля, удалить его нельзя', en: 'This site has attendance records and cannot be deleted' },
+  repbad:    { uz: "Hisobot parametrlari noto'g'ri", ru: 'Неверные параметры отчёта', en: 'Invalid report settings' },
+  repnolib:  { uz: "Hisobot moduli o'rnatilmagan. Serverni yangi package.json bilan qayta ishga tushiring", ru: 'Модуль отчётов не установлен. Перезапустите сервер с новым package.json', en: 'The report module is not installed. Restart the server with the new package.json' },
+  dlbad:     { uz: 'Havola eskirgan. Hisobotni qaytadan so\'rang', ru: 'Ссылка устарела. Запросите отчёт заново', en: 'This link has expired. Request the report again' }
 };
 const langHdr = req => { const l = String(req.headers['x-lang'] || '').slice(0, 2).toLowerCase(); return LANGS.includes(l) ? l : ''; };
 const lang = req => { const l = String(req.headers['x-lang'] || '').slice(0, 2).toLowerCase(); return LANGS.includes(l) ? l : 'uz'; };
@@ -98,6 +119,262 @@ const need = (...roles) => (req, res, next) => roles.includes(req.user.role) ? n
 const isMgr = u => u.role === 'boss' || u.role === 'foreman';
 const getSetting = async k => { const r = await pool.query('SELECT value FROM settings WHERE key=$1', [k]); return r.rows[0] ? r.rows[0].value : ''; };
 const setSetting = (k, v) => pool.query('INSERT INTO settings(key,value) VALUES($1,$2) ON CONFLICT (key) DO UPDATE SET value=$2', [k, v]);
+
+/* ---------- Ishchilar, davomat va oylik: yordamchilar ---------- */
+const isoDay = d => d.toISOString().slice(0, 10);
+const todayUTC = () => isoDay(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); };
+const validDate = s => { if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + 'T00:00:00Z'); return !isNaN(d.getTime()) && isoDay(d) === s; };
+const validMonth = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+const nextMonth = m => { const y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7)); return mo === 12 ? (y + 1) + '-01' : y + '-' + String(mo + 1).padStart(2, '0'); };
+const daysInMonth = m => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate();
+const num = n => Number(n) || 0;
+const rnd = n => Math.round(num(n));
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+
+/* Bir oylik hisob: har bir ishchi uchun kunlar, hisoblangan haq, to'langan va qoldiq. Pul ma'lumotlari faqat boshliqqa */
+async function crewStatement(month, boss) {
+  const ms = month + '-01', me = nextMonth(month) + '-01';
+  const q = (s, p) => pool.query(s, p).then(r => r.rows);
+  const ws = await q('SELECT id,name,trade,phone,rate,active FROM crew ORDER BY name');
+  const att = await q("SELECT id,worker_id,object_id,to_char(date,'YYYY-MM-DD') AS date,units,rate FROM crew_att WHERE date >= $1 AND date < $2 ORDER BY date, id", [ms, me]);
+  const pays = boss ? await q("SELECT id,worker_id,to_char(date,'YYYY-MM-DD') AS date,amount,kind,note FROM crew_pay WHERE date >= $1 AND date < $2 ORDER BY date, id", [ms, me]) : [];
+  const bAtt = boss ? await q('SELECT worker_id, rate, SUM(units) AS u FROM crew_att WHERE date < $1 GROUP BY worker_id, rate', [ms]) : [];
+  const bPay = boss ? await q('SELECT worker_id, SUM(amount) AS s FROM crew_pay WHERE date < $1 GROUP BY worker_id', [ms]) : [];
+  const workers = ws.map(w => {
+    const mine = att.filter(a => sameId(a.worker_id, w.id)), byObj = {};
+    mine.forEach(x => {
+      const k = x.object_id == null ? 'none' : String(x.object_id);
+      const o = byObj[k] || (byObj[k] = { object_id: x.object_id == null ? null : Number(x.object_id), days: 0, accrued: 0 });
+      o.days += num(x.units); o.accrued += num(x.units) * num(x.rate);
+    });
+    const r = { id: Number(w.id), name: w.name, trade: w.trade || '', phone: w.phone || '', active: !!w.active,
+      days: mine.reduce((a, x) => a + num(x.units), 0),
+      objs: Object.keys(byObj).map(k => boss ? { object_id: byObj[k].object_id, days: byObj[k].days, accrued: rnd(byObj[k].accrued) } : { object_id: byObj[k].object_id, days: byObj[k].days }) };
+    if (boss) {
+      r.rate = num(w.rate);
+      r.accrued = rnd(mine.reduce((a, x) => a + num(x.units) * num(x.rate), 0));
+      r.paid = rnd(pays.filter(p => sameId(p.worker_id, w.id)).reduce((a, p) => a + num(p.amount), 0));
+      const prevAcc = bAtt.filter(x => sameId(x.worker_id, w.id)).reduce((a, x) => a + num(x.u) * num(x.rate), 0);
+      const prevPaid = bPay.filter(x => sameId(x.worker_id, w.id)).reduce((a, x) => a + num(x.s), 0);
+      r.prev = rnd(prevAcc) - rnd(prevPaid);
+      r.due = r.prev + r.accrued - r.paid;
+    }
+    return r;
+  });
+  return {
+    month, workers,
+    att: att.map(a => ({ id: Number(a.id), worker_id: Number(a.worker_id), object_id: a.object_id == null ? null : Number(a.object_id), date: a.date, units: num(a.units) })),
+    pays: pays.map(p => ({ id: Number(p.id), worker_id: Number(p.worker_id), date: p.date, amount: num(p.amount), kind: p.kind, note: p.note || '' }))
+  };
+}
+
+/* ---------- Hisobotlar: matnlar (uz / ru / en) ---------- */
+const RL = {
+  uz: {
+    objRep: 'Obyekt hisoboti', payRep: 'Ishchilar oylik hisobi', period: 'Davr', made: 'Tuzilgan sana', object: 'Obyekt',
+    summary: 'Xulosa', exps: 'Xarajatlar', works: 'Bajarilgan ishlar', crew: 'Ishchilar', date: 'Sana', name: 'Nomi', qty: 'Miqdor',
+    shop: 'Qayerdan olingan', by: 'Kiritgan', sum: "Summa, so'm", work: 'Ish', pct: 'Bajarildi', note: 'Izoh',
+    expTotal: 'Xarajatlar jami', crewTotal: 'Ishchi haqi (hisoblangan)', objTotal: "Shu obyekt bo'yicha jami", progress: 'Umumiy bajarilish',
+    worker: 'Ishchi', trade: 'Kasbi', days: 'Kun', accrued: 'Hisoblandi', rate: 'Kunlik haq', paid: "To'landi", prev: 'Oldingi qoldiq',
+    due: "To'lash kerak", total: 'Jami', att: 'Davomat', byObj: "Obyektlar bo'yicha kunlar", pays: "To'lovlar", kind: 'Turi',
+    advance: 'Avans', salary: 'Oylik', none: "Ma'lumot yo'q", page: 'bet', daysTotal: 'Jami kun', months: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr']
+  },
+  ru: {
+    objRep: 'Отчёт по объекту', payRep: 'Расчёт зарплаты рабочих', period: 'Период', made: 'Дата составления', object: 'Объект',
+    summary: 'Итоги', exps: 'Расходы', works: 'Выполненные работы', crew: 'Рабочие', date: 'Дата', name: 'Название', qty: 'Количество',
+    shop: 'Где куплено', by: 'Внёс', sum: 'Сумма, сум', work: 'Работа', pct: 'Выполнено', note: 'Примечание',
+    expTotal: 'Всего расходов', crewTotal: 'Оплата рабочих (начислено)', objTotal: 'Итого по этому объекту', progress: 'Общее выполнение',
+    worker: 'Рабочий', trade: 'Специальность', days: 'Дней', accrued: 'Начислено', rate: 'Ставка за день', paid: 'Выплачено', prev: 'Остаток с прошлых месяцев',
+    due: 'К выплате', total: 'Итого', att: 'Табель', byObj: 'Дни по объектам', pays: 'Выплаты', kind: 'Вид',
+    advance: 'Аванс', salary: 'Зарплата', none: 'Нет данных', page: 'стр.', daysTotal: 'Всего дней', months: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
+  },
+  en: {
+    objRep: 'Site report', payRep: 'Workers payroll', period: 'Period', made: 'Created on', object: 'Site',
+    summary: 'Summary', exps: 'Expenses', works: 'Completed work', crew: 'Workers', date: 'Date', name: 'Item', qty: 'Quantity',
+    shop: 'Bought at', by: 'Entered by', sum: 'Amount, UZS', work: 'Job', pct: 'Done', note: 'Note',
+    expTotal: 'Total expenses', crewTotal: 'Labor cost (accrued)', objTotal: 'Total for this site', progress: 'Overall progress',
+    worker: 'Worker', trade: 'Trade', days: 'Days', accrued: 'Accrued', rate: 'Daily rate', paid: 'Paid', prev: 'Balance carried over',
+    due: 'To pay', total: 'Total', att: 'Attendance', byObj: 'Days by site', pays: 'Payments', kind: 'Type',
+    advance: 'Advance', salary: 'Salary', none: 'No data', page: 'p.', daysTotal: 'Total days', months: ['January','February','March','April','May','June','July','August','September','October','November','December']
+  }
+};
+const fmtD = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : '';
+const fmtN = n => String(rnd(n)).replace(/-/g, '\u2212').replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+const fmtU = n => { n = num(n); return n === Math.floor(n) ? String(n) : n.toFixed(1); };
+const monthTitle = (m, L) => L.months[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
+
+/* ---------- Hisobotlar: ma'lumotlarni yig'ish ---------- */
+async function repObjectData(p, L) {
+  const q = (s, a) => pool.query(s, a).then(r => r.rows);
+  const ob = (await q('SELECT id,name,note FROM objects WHERE id=$1', [p.object_id]))[0];
+  if (!ob) return null;
+  const works = await q('SELECT name,note,pct FROM works WHERE object_id=$1 ORDER BY id', [ob.id]);
+  const exps = (await q("SELECT e.name, e.qty, e.sum, to_char(e.date,'YYYY-MM-DD') AS date, e.shop, u.full_name AS by FROM expenses e LEFT JOIN users u ON u.id=e.user_id WHERE e.object_id=$1 AND e.date >= $2 AND e.date <= $3 ORDER BY e.date, e.id", [ob.id, p.from, p.to]))
+    .map(e => ({ date: e.date, name: e.name, qty: e.qty || '', shop: e.shop || '', by: e.by || '', sum: num(e.sum) }));
+  const ca = await q('SELECT worker_id, rate, SUM(units) AS u FROM crew_att WHERE object_id=$1 AND date >= $2 AND date <= $3 GROUP BY worker_id, rate', [ob.id, p.from, p.to]);
+  const cw = await q('SELECT id,name,trade FROM crew');
+  const byW = {};
+  ca.forEach(r => { const o = byW[r.worker_id] || (byW[r.worker_id] = { days: 0, sum: 0 }); o.days += num(r.u); o.sum += num(r.u) * num(r.rate); });
+  const crew = Object.keys(byW).map(id => { const w = cw.find(x => String(x.id) === id) || {}; return { name: w.name || '?', trade: w.trade || '', days: byW[id].days, sum: rnd(byW[id].sum) }; })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const pct = works.length ? Math.round(works.reduce((a, w) => a + num(w.pct), 0) / works.length) : 0;
+  const expTotal = exps.reduce((a, e) => a + e.sum, 0), crewTotal = crew.reduce((a, c) => a + c.sum, 0);
+  return { kind: 'object', title: L.objRep, sub: ob.name + '  |  ' + L.period + ': ' + fmtD(p.from) + ' \u2013 ' + fmtD(p.to),
+    object: ob, from: p.from, to: p.to, works: works.map(w => ({ name: w.name, pct: num(w.pct), note: w.note || '' })), pct, exps, expTotal, crew, crewTotal,
+    crewDays: crew.reduce((a, c) => a + c.days, 0), file: 'hisobot-obyekt-' + p.from + '_' + p.to };
+}
+async function repPayrollData(month, L) {
+  const st = await crewStatement(month, true);
+  const objs = await pool.query('SELECT id,name FROM objects ORDER BY id').then(r => r.rows);
+  const nd = daysInMonth(month);
+  const used = st.workers.filter(w => w.days > 0 || w.paid > 0 || w.prev !== 0 || w.accrued > 0);
+  const grid = used.map(w => { const g = new Array(nd).fill(0); st.att.filter(a => a.worker_id === w.id).forEach(a => { g[Number(a.date.slice(8, 10)) - 1] += a.units; }); return g; });
+  const objIds = []; used.forEach(w => w.objs.forEach(o => { if (!objIds.some(x => x === o.object_id)) objIds.push(o.object_id); }));
+  const objCols = objIds.map(id => ({ id, name: id == null ? '-' : ((objs.find(o => sameId(o.id, id)) || {}).name || '-') }));
+  const pays = st.pays.map(p => ({ date: p.date, worker: (st.workers.find(w => w.id === p.worker_id) || {}).name || '?', kind: p.kind, amount: p.amount, note: p.note }));
+  return { kind: 'payroll', title: L.payRep, sub: monthTitle(month, L), month, nd, workers: used, grid, objCols, pays,
+    tot: { days: used.reduce((a, w) => a + w.days, 0), accrued: used.reduce((a, w) => a + w.accrued, 0), paid: used.reduce((a, w) => a + w.paid, 0), prev: used.reduce((a, w) => a + w.prev, 0), due: used.reduce((a, w) => a + w.due, 0) },
+    file: 'oylik-' + month };
+}
+
+/* ---------- Hisobotlar: Excel ---------- */
+async function buildXlsx(d, L, firm) {
+  const wb = new ExcelJS.Workbook(); wb.creator = firm; wb.created = new Date();
+  const GREY = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFEFEF' } };
+  const sheet = (name, cols, rows, totals) => {
+    const ws = wb.addWorksheet(name.slice(0, 31));
+    ws.getCell('A1').value = firm; ws.getCell('A1').font = { bold: true, size: 14 };
+    ws.getCell('A2').value = d.title; ws.getCell('A2').font = { bold: true, size: 12 };
+    ws.getCell('A3').value = d.sub + '   |   ' + L.made + ': ' + fmtD(todayUTC()); ws.getCell('A3').font = { color: { argb: 'FF666666' } };
+    const h = ws.getRow(5); h.values = cols.map(c => c.h); h.height = 30;
+    h.eachCell(c => { c.font = { bold: true }; c.fill = GREY; c.border = { bottom: { style: 'thin' } }; c.alignment = { vertical: 'middle', wrapText: true, horizontal: 'left' }; });
+    cols.forEach((c, i) => { ws.getColumn(i + 1).width = c.w; });
+    rows.forEach(r => ws.addRow(r));
+    if (totals) { const t = ws.addRow(totals); t.eachCell(c => { c.font = { bold: true }; c.border = { top: { style: 'thin' } }; }); }
+    cols.forEach((c, i) => { if (c.fmt) { for (let r = 6; r <= ws.rowCount; r++) ws.getCell(r, i + 1).numFmt = c.fmt; } if (c.right) { for (let r = 5; r <= ws.rowCount; r++) ws.getCell(r, i + 1).alignment = { horizontal: 'right', vertical: 'middle', wrapText: r === 5 }; } });
+    ws.views = [{ state: 'frozen', ySplit: 5 }];
+    return ws;
+  };
+  const M = '#,##0';
+  if (d.kind === 'object') {
+    const ws = sheet(L.summary, [{ h: '', w: 34 }, { h: '', w: 26, right: true }], [
+      [L.object, d.object.name], [L.period, fmtD(d.from) + ' \u2013 ' + fmtD(d.to)], [L.progress, d.pct + '%']]);
+    [[L.expTotal, d.expTotal], [L.crewTotal, d.crewTotal], [L.objTotal, d.expTotal + d.crewTotal]].forEach((r, i) => {
+      const row = ws.addRow(r); row.getCell(2).numFmt = M; row.getCell(2).alignment = { horizontal: 'right' }; if (i === 2) row.eachCell(c => { c.font = { bold: true }; c.border = { top: { style: 'thin' } }; });
+    });
+    ws.getRow(5).hidden = true;
+    sheet(L.exps, [{ h: L.date, w: 12 }, { h: L.name, w: 34 }, { h: L.qty, w: 14 }, { h: L.shop, w: 26 }, { h: L.by, w: 22 }, { h: L.sum, w: 16, fmt: M, right: true }],
+      d.exps.map(e => [fmtD(e.date), e.name, e.qty, e.shop, e.by, e.sum]), ['', L.total, '', '', '', d.expTotal]);
+    sheet(L.works, [{ h: L.work, w: 36 }, { h: L.pct, w: 12, right: true }, { h: L.note, w: 44 }], d.works.map(w => [w.name, w.pct + '%', w.note]));
+    sheet(L.crew, [{ h: L.worker, w: 30 }, { h: L.trade, w: 22 }, { h: L.days, w: 10, right: true }, { h: L.accrued, w: 18, fmt: M, right: true }],
+      d.crew.map(c => [c.name, c.trade, c.days, c.sum]), [L.total, '', d.crewDays, d.crewTotal]);
+  } else {
+    sheet(L.payRep, [{ h: L.worker, w: 28 }, { h: L.trade, w: 20 }, { h: L.rate, w: 14, fmt: M, right: true }, { h: L.days, w: 9, right: true }, { h: L.accrued, w: 15, fmt: M, right: true },
+      { h: L.prev, w: 16, fmt: M, right: true }, { h: L.paid, w: 15, fmt: M, right: true }, { h: L.due, w: 16, fmt: M, right: true }],
+      d.workers.map(w => [w.name, w.trade, w.rate, w.days, w.accrued, w.prev, w.paid, w.due]), [L.total, '', '', d.tot.days, d.tot.accrued, d.tot.prev, d.tot.paid, d.tot.due]);
+    const gc = [{ h: L.worker, w: 28 }]; for (let i = 1; i <= d.nd; i++) gc.push({ h: String(i), w: 4.5, right: true }); gc.push({ h: L.daysTotal, w: 10, right: true });
+    sheet(L.att, gc, d.workers.map((w, i) => [w.name].concat(d.grid[i].map(u => u || ''), [w.days])));
+    const oc = [{ h: L.worker, w: 28 }].concat(d.objCols.map(o => ({ h: o.name, w: 18, right: true }))).concat([{ h: L.daysTotal, w: 10, right: true }]);
+    sheet(L.byObj, oc, d.workers.map(w => [w.name].concat(d.objCols.map(o => { const x = w.objs.find(z => sameId(z.object_id, o.id) || (z.object_id == null && o.id == null)); return x ? x.days : ''; }), [w.days])));
+    sheet(L.pays, [{ h: L.date, w: 12 }, { h: L.worker, w: 28 }, { h: L.kind, w: 12 }, { h: L.sum, w: 16, fmt: M, right: true }, { h: L.note, w: 36 }],
+      d.pays.map(p => [fmtD(p.date), p.worker, L[p.kind] || p.kind, p.amount, p.note]), [L.total, '', '', d.pays.reduce((a, p) => a + p.amount, 0), '']);
+  }
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/* ---------- Hisobotlar: PDF ---------- */
+function buildPdf(d, L, firm) {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDoc({ size: 'A4', margin: 36, bufferPages: true, info: { Title: d.title, Author: firm } });
+    let layout = 'portrait'; const newPage = () => doc.addPage({ size: 'A4', layout, margin: 36 });
+    const chunks = []; doc.on('data', c => chunks.push(c)); doc.on('end', () => resolve(Buffer.concat(chunks))); doc.on('error', reject);
+    doc.registerFont('R', FONT_R); doc.registerFont('B', FONT_B);
+    const ink = '#111111', mute = '#666666', line = '#d4d4d8', zebra = '#f6f6f7', head = '#ececee';
+    const left = () => doc.page.margins.left, width = () => doc.page.width - doc.page.margins.left - doc.page.margins.right;
+    const limit = () => doc.page.height - doc.page.margins.bottom - 24;
+    const title = () => {
+      doc.font('B').fontSize(16).fillColor(ink).text(firm, left(), doc.page.margins.top, { width: width() });
+      doc.font('B').fontSize(12).text(d.title, { width: width() });
+      doc.font('R').fontSize(9.5).fillColor(mute).text(d.sub + '   |   ' + L.made + ': ' + fmtD(todayUTC()), { width: width() });
+      doc.moveDown(0.6); doc.fillColor(ink);
+    };
+    const h2 = (txt) => { if (doc.y + 60 > limit()) newPage(); doc.moveDown(0.5); doc.font('B').fontSize(11.5).fillColor(ink).text(txt, left(), doc.y, { width: width() }); doc.moveDown(0.3); };
+    const kv = (k, v, bold) => {
+      const y = doc.y; doc.font(bold ? 'B' : 'R').fontSize(10).fillColor(ink).text(k, left(), y, { width: width() * 0.6 });
+      doc.font('B').text(v, left() + width() * 0.6, y, { width: width() * 0.4, align: 'right' }); doc.y = Math.max(doc.y, y + 15);
+    };
+    /* cols: [{h, w, a}], rows: massiv massivlar, totals: oxirgi qator (qalin) */
+    const table = (cols, rows, totals, fs) => {
+      fs = fs || 8.5; const pad = 4, W = width(), tw = cols.reduce((a, c) => a + c.w, 0), ws = cols.map(c => c.w / tw * W);
+      const cell = (txt, i, y, h, bold) => doc.font(bold ? 'B' : 'R').fontSize(fs).fillColor(ink).text(String(txt == null ? '' : txt), left() + ws.slice(0, i).reduce((a, b) => a + b, 0) + pad, y + 3, { width: ws[i] - pad * 2, align: cols[i].a || 'left', height: h - 4 });
+      const hgt = (r, bold) => Math.max(14, Math.max.apply(null, r.map((t, i) => { doc.font(bold ? 'B' : 'R').fontSize(fs); return doc.heightOfString(String(t == null ? '' : t), { width: ws[i] - pad * 2 }) + 6; })));
+      const header = () => { const h = hgt(cols.map(c => c.h), true), y = doc.y; doc.rect(left(), y, W, h).fill(head); cols.forEach((c, i) => cell(c.h, i, y, h, true)); doc.y = y + h; };
+      if (doc.y + 40 > limit()) newPage();
+      header();
+      const all = rows.map(r => ({ r, b: false })).concat(totals ? [{ r: totals, b: true }] : []);
+      all.forEach((x, n) => {
+        const h = hgt(x.r, x.b); if (doc.y + h > limit()) { newPage(); header(); }
+        const y = doc.y; if (!x.b && n % 2 === 1) doc.rect(left(), y, W, h).fill(zebra);
+        if (x.b) doc.moveTo(left(), y).lineTo(left() + W, y).lineWidth(0.8).strokeColor(ink).stroke();
+        x.r.forEach((t, i) => cell(t, i, y, h, x.b)); doc.y = y + h;
+        if (!x.b) doc.moveTo(left(), y + h).lineTo(left() + W, y + h).lineWidth(0.3).strokeColor(line).stroke();
+      });
+      if (!all.length) doc.font('R').fontSize(10).fillColor(mute).text(L.none, left(), doc.y + 4);
+      doc.fillColor(ink); doc.moveDown(0.4);
+    };
+    title();
+    if (d.kind === 'object') {
+      h2(L.summary);
+      kv(L.object, d.object.name); kv(L.period, fmtD(d.from) + ' \u2013 ' + fmtD(d.to)); kv(L.progress, d.pct + '%');
+      kv(L.expTotal, fmtN(d.expTotal)); kv(L.crewTotal, fmtN(d.crewTotal)); kv(L.objTotal, fmtN(d.expTotal + d.crewTotal), true);
+      h2(L.works);
+      table([{ h: L.work, w: 4 }, { h: L.pct, w: 1.3, a: 'right' }, { h: L.note, w: 4 }], d.works.map(w => [w.name, w.pct + '%', w.note]));
+      h2(L.exps + ' (' + d.exps.length + ')');
+      table([{ h: L.date, w: 2 }, { h: L.name, w: 3.8 }, { h: L.qty, w: 1.8 }, { h: L.shop, w: 2.8 }, { h: L.by, w: 2.3 }, { h: L.sum, w: 2.4, a: 'right' }],
+        d.exps.map(e => [fmtD(e.date), e.name, e.qty, e.shop, e.by, fmtN(e.sum)]), d.exps.length ? ['', L.total, '', '', '', fmtN(d.expTotal)] : null);
+      h2(L.crew);
+      table([{ h: L.worker, w: 4 }, { h: L.trade, w: 3 }, { h: L.days, w: 1.2, a: 'right' }, { h: L.accrued, w: 2.4, a: 'right' }],
+        d.crew.map(c => [c.name, c.trade, fmtU(c.days), fmtN(c.sum)]), d.crew.length ? [L.total, '', fmtU(d.crewDays), fmtN(d.crewTotal)] : null);
+    } else {
+      h2(L.payRep);
+      table([{ h: L.worker, w: 3.6 }, { h: L.rate, w: 1.7, a: 'right' }, { h: L.days, w: 1, a: 'right' }, { h: L.accrued, w: 2, a: 'right' }, { h: L.prev, w: 2, a: 'right' }, { h: L.paid, w: 2, a: 'right' }, { h: L.due, w: 2.1, a: 'right' }],
+        d.workers.map(w => [w.name + (w.trade ? ' (' + w.trade + ')' : ''), fmtN(w.rate), fmtU(w.days), fmtN(w.accrued), fmtN(w.prev), fmtN(w.paid), fmtN(w.due)]),
+        d.workers.length ? [L.total, '', fmtU(d.tot.days), fmtN(d.tot.accrued), fmtN(d.tot.prev), fmtN(d.tot.paid), fmtN(d.tot.due)] : null, 8);
+      h2(L.byObj);
+      if (d.objCols.length) table([{ h: L.worker, w: 3.6 }].concat(d.objCols.map(o => ({ h: o.name, w: 2, a: 'right' }))).concat([{ h: L.daysTotal, w: 1.4, a: 'right' }]),
+        d.workers.map(w => [w.name].concat(d.objCols.map(o => { const x = w.objs.find(z => sameId(z.object_id, o.id) || (z.object_id == null && o.id == null)); return x ? fmtU(x.days) : ''; }), [fmtU(w.days)])), null, 8);
+      else table([{ h: L.worker, w: 1 }], []);
+      h2(L.pays);
+      table([{ h: L.date, w: 2 }, { h: L.worker, w: 3.4 }, { h: L.kind, w: 1.6 }, { h: L.sum, w: 2.4, a: 'right' }, { h: L.note, w: 2.8 }],
+        d.pays.map(p => [fmtD(p.date), p.worker, L[p.kind] || p.kind, fmtN(p.amount), p.note]), d.pays.length ? [L.total, '', '', fmtN(d.pays.reduce((a, p) => a + p.amount, 0)), ''] : null);
+      /* Davomat jadvali: alohida yotiq sahifada */
+      layout = 'landscape'; newPage();
+      doc.font('B').fontSize(13).fillColor(ink).text(L.att + ': ' + d.sub, left(), doc.page.margins.top, { width: width() }); doc.moveDown(0.5);
+      const gc = [{ h: L.worker, w: 5 }]; for (let i = 1; i <= d.nd; i++) gc.push({ h: String(i), w: 0.9, a: 'center' }); gc.push({ h: L.daysTotal, w: 1.6, a: 'right' });
+      table(gc, d.workers.map((w, i) => [w.name].concat(d.grid[i].map(u => u === 0 ? '' : (u === 1 ? '1' : '\u00BD')), [fmtU(w.days)])), null, 7);
+    }
+    /* Bet raqamlari */
+    const rg = doc.bufferedPageRange();
+    for (let i = rg.start; i < rg.start + rg.count; i++) {
+      doc.switchToPage(i); const m = doc.page.margins.bottom; doc.page.margins.bottom = 0;
+      doc.font('R').fontSize(8).fillColor(mute).text(firm + '   \u2022   ' + L.page + ' ' + (i + 1) + '/' + rg.count, doc.page.margins.left, doc.page.height - 26, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right, align: 'center', lineBreak: false });
+      doc.page.margins.bottom = m;
+    }
+    doc.end();
+  });
+}
+
+/* Yuklab olish havolasi: imzolangan, 10 daqiqa amal qiladi (brauzer yoki Telegram uni to'g'ridan-to'g'ri ocha oladi) */
+const macDl = body => crypto.createHmac('sha256', SECRET).update('dl.' + body).digest('base64url');
+function signDl(o) { const body = Buffer.from(JSON.stringify(o)).toString('base64url'); return body + '.' + macDl(body); }
+function verifyDl(t) {
+  try {
+    const [body, sig] = String(t || '').split('.'); if (!body || !sig) return null;
+    const ok = macDl(body); if (sig.length !== ok.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(ok))) return null;
+    const o = JSON.parse(Buffer.from(body, 'base64url').toString()); return o.e > Date.now() ? o : null;
+  } catch (e) { return null; }
+}
 
 const tries = new Map();
 const clientIp = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim() || 'x';
@@ -170,6 +447,21 @@ async function init() {
       code TEXT PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       created_at TIMESTAMPTZ DEFAULT now());
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS crew(
+      id SERIAL PRIMARY KEY, name TEXT NOT NULL, trade TEXT DEFAULT '', phone TEXT DEFAULT '',
+      rate BIGINT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE IF NOT EXISTS crew_att(
+      id SERIAL PRIMARY KEY, worker_id INT NOT NULL REFERENCES crew(id) ON DELETE CASCADE,
+      object_id INT REFERENCES objects(id) ON DELETE SET NULL, date DATE NOT NULL,
+      units DOUBLE PRECISION NOT NULL, rate BIGINT NOT NULL DEFAULT 0,
+      by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE IF NOT EXISTS crew_pay(
+      id SERIAL PRIMARY KEY, worker_id INT NOT NULL REFERENCES crew(id) ON DELETE CASCADE,
+      date DATE NOT NULL, amount BIGINT NOT NULL, kind TEXT NOT NULL DEFAULT 'advance', note TEXT DEFAULT '',
+      by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS crew_att_date_idx ON crew_att(date)').catch(() => {});
   await pool.query("DELETE FROM tg_codes WHERE created_at < now() - interval '1 day'");
   await pool.query("DELETE FROM notifications WHERE created_at < now() - interval '60 days'");
   // Ro'yxatdan o'tish faqat boshliq bergan kod bilan. Birinchi marta tasodifiy 6 xonali kod beriladi; boshliq Profilda o'zgartiradi (bo'sh = yopiq)
@@ -243,6 +535,28 @@ app.post('/api/register', wrap(async (req, res) => {
   regs.get(ip).n++;
   res.json({ token: sign(u.id), user: pub(u) });
 }));
+
+/* Hisobotni yuklab olish: imzolangan qisqa muddatli havola (kirish tokeni kerak emas, shuning uchun brauzer yoki Telegram to'g'ridan-to'g'ri ocha oladi) */
+app.get('/api/dl/:token', async (req, res) => {
+  const o = verifyDl(req.params.token), p = o && o.p, lg = p && LANGS.includes(p.lang) ? p.lang : 'uz';
+  const err = (code, k) => res.status(code).type('text/plain; charset=utf-8').send(M[k][lg]);
+  if (!p) return err(400, 'dlbad');
+  try {
+    const u = (await pool.query('SELECT id,role FROM users WHERE id=$1 AND active', [o.u])).rows[0];
+    if (!u || u.role !== 'boss') return err(403, 'forbidden');
+    if ((p.fmt === 'xlsx' && !ExcelJS) || (p.fmt === 'pdf' && !PDFDoc)) return err(500, 'repnolib');
+    const L = RL[lg], firm = await getSetting('firm');
+    const d = p.type === 'object' ? await repObjectData(p, L) : await repPayrollData(p.month, L);
+    if (!d) return err(404, 'notfound');
+    const buf = p.fmt === 'pdf' ? await buildPdf(d, L, firm) : await buildXlsx(d, L, firm);
+    res.set({
+      'Content-Type': p.fmt === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': (p.fmt === 'pdf' ? 'inline' : 'attachment') + '; filename="' + d.file + '.' + p.fmt + '"',
+      'Cache-Control': 'no-store', 'Content-Length': buf.length
+    });
+    res.end(buf);
+  } catch (e) { console.error(e); err(500, 'server'); }
+});
 
 app.use('/api', wrap(auth));
 
@@ -406,6 +720,8 @@ app.delete('/api/objects/:id', need('boss'), wrap(async (req, res) => {
   if (!(await objExists(id))) return fail(req, res, 404, 'notfound');
   const c = await pool.query('SELECT count(*)::int AS n FROM expenses WHERE object_id=$1', [id]);
   if (c.rows[0].n > 0) return bad(req, res, 'objhasexp');
+  const ca = await pool.query('SELECT count(*)::int AS n FROM crew_att WHERE object_id=$1', [id]);
+  if (ca.rows[0].n > 0) return bad(req, res, 'objhascrew');
   await pool.query('DELETE FROM objects WHERE id=$1', [id]); res.json({ ok: true });
 }));
 
@@ -555,6 +871,100 @@ app.delete('/api/users/:id', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
   if (id === req.user.id) return bad(req, res, 'selfdel');
   await pool.query('DELETE FROM users WHERE id=$1', [id]); res.json({ ok: true });
+}));
+
+/* ---------- Ishchilar, davomat, oylik va hisobotlar ---------- */
+/* Ishchilar (loginsiz): ro'yxatni boshliq va prorab yuritadi, kunlik haqni va to'lovlarni faqat boshliq ko'radi */
+app.get('/api/crew', need('boss', 'foreman'), wrap(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  let m = str(req.query.month, 7); if (!validMonth(m)) m = todayUTC().slice(0, 7);
+  res.json(await crewStatement(m, req.user.role === 'boss'));
+}));
+function crewBody(b, boss) {
+  b = b || {};
+  const name = str(b.name, 80); if (!name) return { err: 'crewname' };
+  const o = { name, trade: str(b.trade, 60), phone: str(b.phone, 30) };
+  if (boss && b.rate !== undefined && b.rate !== null && b.rate !== '') {
+    const r = Math.round(Number(b.rate)); if (!(r >= 0 && r <= 1e9)) return { err: 'crewrate' }; o.rate = r;
+  }
+  return o;
+}
+app.post('/api/crew/workers', need('boss', 'foreman'), wrap(async (req, res) => {
+  const b = crewBody(req.body, req.user.role === 'boss'); if (b.err) return bad(req, res, b.err);
+  const r = await pool.query('INSERT INTO crew(name,trade,phone,rate) VALUES($1,$2,$3,$4) RETURNING id', [b.name, b.trade, b.phone, b.rate || 0]);
+  res.json({ id: r.rows[0].id });
+}));
+app.put('/api/crew/workers/:id', need('boss', 'foreman'), wrap(async (req, res) => {
+  const id = Number(req.params.id) || 0, boss = req.user.role === 'boss';
+  const cur = (await pool.query('SELECT id,rate FROM crew WHERE id=$1', [id])).rows[0];
+  if (!cur) return fail(req, res, 404, 'notfound');
+  const b = crewBody(req.body, boss); if (b.err) return bad(req, res, b.err);
+  const active = (req.body || {}).active !== false;
+  await pool.query('UPDATE crew SET name=$1,trade=$2,phone=$3,active=$4 WHERE id=$5', [b.name, b.trade, b.phone, active, id]);
+  if (b.rate !== undefined && b.rate !== num(cur.rate)) {
+    await pool.query('UPDATE crew SET rate=$1 WHERE id=$2', [b.rate, id]);
+    // Yangi kunlik haq shu oyning boshidan qo'llanadi, oldingi oylar o'zgarmaydi
+    await pool.query('UPDATE crew_att SET rate=$1 WHERE worker_id=$2 AND date >= $3', [b.rate, id, todayUTC().slice(0, 7) + '-01']);
+  }
+  res.json({ ok: true });
+}));
+app.delete('/api/crew/workers/:id', need('boss'), wrap(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  if (!(await pool.query('SELECT id FROM crew WHERE id=$1', [id])).rows[0]) return fail(req, res, 404, 'notfound');
+  const a = await pool.query('SELECT count(*)::int AS n FROM crew_att WHERE worker_id=$1', [id]);
+  const p = await pool.query('SELECT count(*)::int AS n FROM crew_pay WHERE worker_id=$1', [id]);
+  if (a.rows[0].n > 0 || p.rows[0].n > 0) return bad(req, res, 'crewhas');
+  await pool.query('DELETE FROM crew WHERE id=$1', [id]); res.json({ ok: true });
+}));
+
+/* Davomat: ishchi + obyekt + kun uchun 0 (kelmadi), 0.5 (yarim kun) yoki 1 (to'liq kun). Bir kunda jami 1 dan oshmaydi */
+app.put('/api/crew/att', need('boss', 'foreman'), wrap(async (req, res) => {
+  const b = req.body || {}, wid = Number(b.worker_id) || 0, oid = Number(b.object_id) || 0, date = str(b.date, 10), units = Number(b.units);
+  if (![0, 0.5, 1].includes(units)) return bad(req, res, 'crewunits');
+  if (!validDate(date)) return bad(req, res, 'expdate');
+  const w = (await pool.query('SELECT id,rate,active FROM crew WHERE id=$1', [wid])).rows[0];
+  if (!w) return fail(req, res, 404, 'notfound');
+  if (!(await objExists(oid))) return bad(req, res, 'objreq');
+  const tdy = todayUTC();
+  if (date > addDays(tdy, 1) || (req.user.role !== 'boss' && date < addDays(tdy, -15))) return bad(req, res, 'crewdate');
+  if (units > 0) {
+    if (!w.active) return bad(req, res, 'crewinact');
+    const o = await pool.query('SELECT units FROM crew_att WHERE worker_id=$1 AND date=$2 AND object_id<>$3', [wid, date, oid]);
+    if (o.rows.reduce((a, x) => a + num(x.units), 0) + units > 1.0001) return bad(req, res, 'crewday');
+  }
+  await pool.query('DELETE FROM crew_att WHERE worker_id=$1 AND date=$2 AND object_id=$3', [wid, date, oid]);
+  if (units > 0) await pool.query('INSERT INTO crew_att(worker_id,object_id,date,units,rate,by_user) VALUES($1,$2,$3,$4,$5,$6)', [wid, oid, date, units, num(w.rate), req.user.id]);
+  res.json({ ok: true });
+}));
+
+/* To'lovlar (avans va oylik): faqat boshliq */
+app.post('/api/crew/pay', need('boss'), wrap(async (req, res) => {
+  const b = req.body || {}, wid = Number(b.worker_id) || 0, amount = Math.round(Number(b.amount)), date = str(b.date, 10) || todayUTC();
+  if (!(amount > 0) || amount > 1e12) return bad(req, res, 'payamt');
+  if (!validDate(date) || date > addDays(todayUTC(), 1)) return bad(req, res, 'expdate');
+  if (!(await pool.query('SELECT id FROM crew WHERE id=$1', [wid])).rows[0]) return fail(req, res, 404, 'notfound');
+  const r = await pool.query('INSERT INTO crew_pay(worker_id,date,amount,kind,note,by_user) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
+    [wid, date, amount, b.kind === 'salary' ? 'salary' : 'advance', str(b.note, 200), req.user.id]);
+  res.json({ id: r.rows[0].id });
+}));
+app.delete('/api/crew/pay/:id', need('boss'), wrap(async (req, res) => {
+  await pool.query('DELETE FROM crew_pay WHERE id=$1', [Number(req.params.id) || 0]); res.json({ ok: true });
+}));
+
+/* Hisobot: tekshiradi va 10 daqiqalik yuklab olish havolasini beradi */
+app.post('/api/report/link', need('boss'), wrap(async (req, res) => {
+  const b = req.body || {}, fmt = b.fmt === 'pdf' ? 'pdf' : b.fmt === 'xlsx' ? 'xlsx' : '';
+  if (!fmt) return bad(req, res, 'repbad');
+  if ((fmt === 'xlsx' && !ExcelJS) || (fmt === 'pdf' && !PDFDoc)) return bad(req, res, 'repnolib');
+  const p = { type: b.type, fmt, lang: lang(req) };
+  if (b.type === 'object') {
+    p.object_id = Number(b.object_id) || 0; p.from = str(b.from, 10); p.to = str(b.to, 10);
+    if (!validDate(p.from) || !validDate(p.to) || p.from > p.to || addDays(p.from, 1100) < p.to) return bad(req, res, 'repbad');
+    if (!(await objExists(p.object_id))) return bad(req, res, 'objreq');
+  } else if (b.type === 'payroll') {
+    p.month = str(b.month, 7); if (!validMonth(p.month)) return bad(req, res, 'repbad');
+  } else return bad(req, res, 'repbad');
+  res.json({ url: '/api/dl/' + signDl({ u: req.user.id, p, e: Date.now() + 10 * 60e3 }) });
 }));
 
 app.post('/api/password', wrap(async (req, res) => {
