@@ -393,6 +393,10 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 #firmName .chev.hide{display:none}
 @media (hover:hover){#firmName.canSw:hover .chev{opacity:1;transform:translateY(2px)}}
 .item.curfirm{border-color:var(--hi);box-shadow:0 0 0 1px var(--hi)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip.sm{padding:6px 12px;font-size:13px}
+.fmut{font-size:12.5px;color:var(--muted);margin-top:10px}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
 </head>
@@ -576,6 +580,12 @@ uz: {
   all_objs: "Barcha obyektlar",
   obj_lbl: "Obyekt",
   del_obj_q: "Bu obyekt o'chirilsinmi? Uning ishlari va zayavkalari ham o'chadi.",
+  sec_wp: "Ish to'lovlari", wp_add: "To'lov qo'shish", wp_new: "Ish uchun to'lov", wp_edit: "To'lovni tahrirlash",
+  wp_title: "Qaysi ish uchun", wp_title_ph: "Masalan: g'isht terish", wp_pick_work: "Obyektdagi ishlardan tanlash",
+  wp_who: "Kimga berildi", wp_who_ph: "Usta yoki brigada ismi", wp_prev_who: "Oldin berilganlar", wp_amount: "Berilgan summa",
+  wp_total: "Jami berilgan", wp_count: "To'lovlar soni", wp_none: "Hali to'lov yo'q", wp_none_d: "Qilingan ish uchun kimga qancha pul berilganini yozib boring",
+  wp_enter_title: "Qaysi ish uchun ekanini yozing", wp_enter_who: "Kimga berilganini yozing", wp_del_q: "To'lovni o'chirasizmi?", wp_less: "Kamroq",
+  obj_wp: "Ish uchun berilgan: {s}",
   sec_jobs: "Ishlar",
   sec_reqs: "Zayavkalar",
   sec_exps: "Xarajatlar",
@@ -748,6 +758,12 @@ ru: {
   all_objs: "Все объекты",
   obj_lbl: "Объект",
   del_obj_q: "Удалить этот объект? Его работы и заявки тоже будут удалены.",
+  sec_wp: "Оплата работ", wp_add: "Добавить оплату", wp_new: "Оплата за работу", wp_edit: "Изменить оплату",
+  wp_title: "За какую работу", wp_title_ph: "Например: кладка кирпича", wp_pick_work: "Выбрать из работ объекта",
+  wp_who: "Кому выдано", wp_who_ph: "Имя мастера или бригады", wp_prev_who: "Ранее выдавали", wp_amount: "Выданная сумма",
+  wp_total: "Всего выдано", wp_count: "Количество выплат", wp_none: "Оплат пока нет", wp_none_d: "Записывайте, кому и сколько заплатили за выполненную работу",
+  wp_enter_title: "Укажите, за какую работу", wp_enter_who: "Укажите, кому выдано", wp_del_q: "Удалить оплату?", wp_less: "Свернуть",
+  obj_wp: "Выдано за работы: {s}",
   sec_jobs: "Работы",
   sec_reqs: "Заявки",
   sec_exps: "Расходы",
@@ -920,6 +936,12 @@ en: {
   all_objs: "All sites",
   obj_lbl: "Site",
   del_obj_q: "Delete this site? Its jobs and requests will be deleted too.",
+  sec_wp: "Job payments", wp_add: "Add payment", wp_new: "Payment for a job", wp_edit: "Edit payment",
+  wp_title: "For which job", wp_title_ph: "e.g. bricklaying", wp_pick_work: "Pick from this site's jobs",
+  wp_who: "Paid to", wp_who_ph: "Name of the worker or crew", wp_prev_who: "Paid before", wp_amount: "Amount paid",
+  wp_total: "Total paid", wp_count: "Payments", wp_none: "No payments yet", wp_none_d: "Record who was paid how much for finished work",
+  wp_enter_title: "Enter what the job was", wp_enter_who: "Enter who was paid", wp_del_q: "Delete this payment?", wp_less: "Show less",
+  obj_wp: "Paid for jobs: {s}",
   sec_jobs: "Jobs",
   sec_reqs: "Requests",
   sec_exps: "Expenses",
@@ -1032,9 +1054,9 @@ function t(k, p){
 /* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
 var APP = 'Obyekt Hisob';
-function emptyDb(){ return { tg_user: '', me: null, firm: '', firms: null, firm_id: 0, objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
+function emptyDb(){ return { tg_user: '', me: null, firm: '', firms: null, firm_id: 0, objects: [], orphan: null, expenses: [], works: [], work_pays: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
 var db = emptyDb();
-var ui = { tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all', firm: 0 };
+var ui = { wpAll: false, tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all', firm: 0 };
 try { ui.firm = Number(localStorage.getItem('sm_firm')) || 0; } catch(e) {}
 function saveFirmId(){ try { localStorage.setItem('sm_firm', String(ui.firm || 0)); } catch(e) {} }
 var phCache = {};
@@ -1071,6 +1093,7 @@ function roleName(r){ return t('role_' + r); }
 function sameObj(v, oid){ return oid === 'none' ? v == null : String(v) === String(oid); }
 function objExps(oid){ return db.expenses.filter(function(e){ return sameObj(e.object_id, oid); }); }
 function objWorks(oid){ return db.works.filter(function(w){ return sameObj(w.object_id, oid); }); }
+function objPays(oid){ return (db.work_pays || []).filter(function(p){ return String(p.object_id) === String(oid); }); }
 function objReqs(oid){ return db.requests.filter(function(r){ return sameObj(r.object_id, oid); }); }
 function objName(id){ var o = find(db.objects, id); return o ? o.name : t('obj_unassigned'); }
 function objOptions(sel, withEmpty){
@@ -1290,6 +1313,10 @@ function workRow(w){
   return '<button class="item work" ' + (isMgr() ? 'data-act="work" data-id="' + w.id + '"' : 'style="cursor:default"') + '><div class="row"><div style="min-width:0"><div class="t" style="font-weight:600">' + esc(w.name) + '</div>' +
     (w.note ? '<div class="s">' + esc(w.note) + '</div>' : '') + '</div><div class="pct">' + w.pct + '%</div></div>' + wall(w.pct, true) + '</button>';
 }
+function wpRow(p){
+  return '<button class="item" data-act="wp" data-id="' + p.id + '"><div class="mid"><div class="t">' + esc(p.title) + '</div><div class="s">' + esc(p.who) + ' &middot; ' + fdate(p.date) +
+    (p.note ? ' &middot; ' + esc(p.note) : '') + '</div></div><div class="amt">' + money(p.amount) + '<small>' + esc(t('cur')) + '</small></div></button>';
+}
 function reqRow(r){
   return '<button class="item req" data-act="req" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
     '<div class="s">' + esc(r.object) + ' &middot; ' + esc(r.by || '') + (r.by_pos ? ' (' + esc(r.by_pos) + ')' : '') + ' &middot; ' + esc(ftime(r.ts)) + '</div></div>' + stTag(r.status) + '</button>';
@@ -1298,7 +1325,8 @@ function reqRow(r){
 /* Bosh sahifa: obyektlar ro'yxati. Har bir obyekt o'z summasi bilan, hammasi qo'shib hisoblanmaydi */
 function objCard(o, none){
   var meta = '<span>' + t('obj_exp_n', { n: o.exp_n }) + '</span><span>' + t('obj_jobs_n', { n: o.works_n }) + '</span>' +
-    (o.req_pending && isMgr() ? '<span class="tag st-pending" style="margin:0">' + t('obj_req_n', { n: o.req_pending }) + '</span>' : '');
+    (o.req_pending && isMgr() ? '<span class="tag st-pending" style="margin:0">' + t('obj_req_n', { n: o.req_pending }) + '</span>' : '') +
+    (isBoss() && !none && o.wp_sum ? '<span>' + t('obj_wp', { s: money(o.wp_sum) }) + '</span>' : '');
   return '<button class="objcard" data-act="openObj" data-id="' + (none ? 'none' : o.id) + '"><div class="row"><div class="nm">' + esc(none ? t('obj_unassigned') : o.name) + '</div><div class="pc">' + o.pct + '%</div></div>' +
     (!none && o.note ? '<div class="nt">' + esc(o.note) + '</div>' : '') +
     '<div class="spent">' + money(o.spent) + '<small>' + esc(t('cur')) + '</small></div>' + wall(o.pct, true) + '<div class="meta">' + meta + '</div></button>';
@@ -1352,6 +1380,16 @@ function objView(){
   }
   h += '<div class="sec"><h2>' + t('sec_jobs') + '</h2></div>';
   h += works.length ? '<div class="list">' + works.map(workRow).join('') + '</div>' : '<div class="empty"><b>' + t('no_jobs_obj') + '</b>' + t('no_jobs_obj_d') + '</div>';
+  if (!none && isBoss()) {
+    var wps = objPays(o.id), wlim = ui.wpAll ? wps.length : 10;
+    h += '<div class="sec"><h2>' + t('sec_wp') + '</h2><button class="lnk" data-act="addWpHere">+ ' + t('wp_add') + '</button></div>';
+    if (wps.length) {
+      h += '<div class="grid2"><div class="stat"><div class="lbl">' + t('wp_total') + '</div><div class="val">' + money(o.wp_sum) + '<small>' + cur + '</small></div></div>' +
+        '<div class="stat"><div class="lbl">' + t('wp_count') + '</div><div class="val">' + wps.length + '<small>' + esc(t('unit_cnt')) + '</small></div></div></div>';
+      h += '<div class="list" style="margin-top:10px">' + wps.slice(0, wlim).map(wpRow).join('') + '</div>';
+      if (wps.length > 10) h += '<div style="text-align:center;margin-top:8px"><button class="lnk" data-act="wpAll">' + (ui.wpAll ? t('wp_less') : t('all') + ' (' + wps.length + ')') + '</button></div>';
+    } else h += '<div class="empty"><b>' + t('wp_none') + '</b>' + t('wp_none_d') + '</div>';
+  }
   var last = exps.slice().sort(cmpDate);
   h += '<div class="sec"><h2>' + t('sec_exps') + '</h2>' + (last.length > 8 ? '<button class="lnk" data-act="allExp">' + t('all') + '</button>' : '') + '</div>';
   h += last.length ? '<div class="list">' + last.slice(0, 8).map(function(e){ return expRow(e, true); }).join('') + '</div>' : '<div class="empty"><b>' + t('no_exp_obj') + '</b></div>';
@@ -1515,6 +1553,29 @@ function workForm(w, oid){
     '<div class="btns">' + (w.id ? '<button class="btn del" data-act="delWork" data-id="' + w.id + '">' + t('del') + '</button>' : '<button class="btn alt" data-act="close">' + t('cancel') + '</button>') +
     '<button class="btn main" data-act="saveWork" data-id="' + (w.id || '') + '">' + t('save') + '</button></div>');
   $('#wPct').addEventListener('input', function(){ $('#wPctTxt').textContent = this.value + '%'; });
+}
+var wpDraft = { work_id: null }, wpWhoList = [];
+function wpForm(p, oid){
+  p = p || {};
+  var o = find(db.objects, p.object_id || oid); if (!o) return toast(t('pick_obj_first'));
+  wpDraft = { work_id: p.work_id || null, object_id: o.id };
+  var ws = objWorks(o.id), seen = {}; wpWhoList = [];
+  (db.work_pays || []).forEach(function(x){ var k = x.who.toLowerCase(); if (!seen[k] && wpWhoList.length < 6) { seen[k] = 1; wpWhoList.push(x.who); } });
+  openSheet('<h3>' + (p.id ? t('wp_edit') : t('wp_new')) + '</h3><p style="color:var(--muted);margin:-8px 0 12px">' + esc(o.name) + '</p>' +
+    '<div class="f"><label>' + t('wp_title') + '</label><input id="wpTitle" maxlength="80" placeholder="' + esc(t('wp_title_ph')) + '" value="' + esc(p.title) + '">' +
+    (ws.length ? '<div class="fmut">' + t('wp_pick_work') + '</div><div class="chips" id="wpWorks">' + ws.map(function(w){ return '<button type="button" class="chip sm' + (String(w.id) === String(p.work_id) ? ' on' : '') + '" data-act="wpPickWork" data-id="' + w.id + '">' + esc(w.name) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+    '<div class="f"><label>' + t('wp_who') + '</label><input id="wpWho" maxlength="80" placeholder="' + esc(t('wp_who_ph')) + '" value="' + esc(p.who) + '">' +
+    (wpWhoList.length ? '<div class="fmut">' + t('wp_prev_who') + '</div><div class="chips">' + wpWhoList.map(function(n, i){ return '<button type="button" class="chip sm" data-act="wpPickWho" data-i="' + i + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+    '<div class="f"><label>' + t('wp_amount') + '</label><input id="wpAmt" inputmode="numeric" placeholder="0" value="' + (p.amount ? money(p.amount) : '') + '"></div>' +
+    '<div class="f"><label>' + t('date') + '</label><input id="wpDate" type="date" value="' + (p.date || today()) + '" max="' + today() + '"></div>' +
+    '<div class="f"><label>' + t('note_opt') + '</label><input id="wpNote" maxlength="200" value="' + esc(p.note) + '"></div>' +
+    '<div class="btns">' + (p.id ? '<button type="button" class="btn del" data-act="delWp" data-id="' + p.id + '">' + t('del') + '</button>' : '<button type="button" class="btn alt" data-act="close">' + t('cancel') + '</button>') +
+    '<button type="button" class="btn main" data-act="saveWp" data-id="' + (p.id || '') + '">' + t('save') + '</button></div>');
+  $('#wpAmt').addEventListener('input', function(){ var d = this.value.replace(/\D/g, ''); this.value = d ? money(d) : ''; });
+  $('#wpTitle').addEventListener('input', function(){
+    var w = wpDraft.work_id && find(db.works, wpDraft.work_id);
+    if (!w || w.name !== this.value.trim()) { wpDraft.work_id = null; document.querySelectorAll('#wpWorks .chip').forEach(function(b){ b.classList.remove('on'); }); }
+  });
 }
 function objForm(o){
   o = o || {};
@@ -1914,12 +1975,34 @@ var actions = {
     setTab('req');
     if (rid) refresh().then(function(){ var r = find(db.requests, rid); if (r) reqDetail(r); }).catch(function(){});
   },
-  openObj: function(el){ ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
+  openObj: function(el){ ui.wpAll = false; ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
   closeObj: function(){ ui.obj = null; render(); window.scrollTo(0, 0); },
   allExp: function(){ ui.fobj = ui.obj === null ? 'all' : ui.obj; ui.filter = 'all'; ui.q = ''; setTab('exp'); },
   addExpHere: function(){ expForm(null, { object_id: ui.obj }); },
   addWorkHere: function(){ workForm(null, ui.obj); },
   addReqHere: function(){ reqForm(ui.obj); },
+  addWpHere: function(){ wpForm(null, ui.obj); },
+  wp: function(el){ var p = find(db.work_pays || [], el.dataset.id); if (p) wpForm(p); },
+  wpAll: function(){ ui.wpAll = !ui.wpAll; render(); },
+  wpPickWork: function(el){
+    var w = find(db.works, el.dataset.id); if (!w) return;
+    $('#wpTitle').value = w.name; wpDraft.work_id = w.id;
+    document.querySelectorAll('#wpWorks .chip').forEach(function(b){ b.classList.toggle('on', b.dataset.id === String(w.id)); });
+  },
+  wpPickWho: function(el){ $('#wpWho').value = wpWhoList[Number(el.dataset.i)] || ''; },
+  saveWp: function(el){
+    var b = { object_id: wpDraft.object_id, work_id: wpDraft.work_id, title: $('#wpTitle').value.trim(), who: $('#wpWho').value.trim(),
+      amount: Number($('#wpAmt').value.replace(/\D/g, '')), date: $('#wpDate').value || today(), note: $('#wpNote').value.trim() };
+    if (!b.title) return toast(t('wp_enter_title'));
+    if (!b.who) return toast(t('wp_enter_who'));
+    if (!b.amount) return toast(t('cw_enter_amount'));
+    var id = el.dataset.id;
+    run(api(id ? 'PUT' : 'POST', id ? '/api/workpay/' + id : '/api/workpay', b).then(function(){ return done(); }));
+  },
+  delWp: function(el){
+    if (!confirm(t('wp_del_q'))) return;
+    run(api('DELETE', '/api/workpay/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
+  },
   editObj: function(el){ var o = find(db.objects, el.dataset.id); if (o) objForm(o); },
   saveObj: function(el){
     var b = { name: $('#oName').value.trim(), note: $('#oNote').value.trim() };
