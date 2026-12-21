@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "SHERA MAKS GROUP",
-  "short_name": "Shera Maks",
-  "description": "SHERA MAKS GROUP MCHJ: xarajat, ish va xodimlar hisobi",
+  "name": "Obyekt Hisob",
+  "short_name": "Obyekt Hisob",
+  "description": "Qurilish firmalari uchun xarajat, ish, ishchilar va oylik hisobi",
   "lang": "uz",
   "start_url": "/",
   "scope": "/",
