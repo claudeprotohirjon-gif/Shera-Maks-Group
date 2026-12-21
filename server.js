@@ -13,6 +13,7 @@ try {
 } catch (e) { console.warn("DIQQAT: pdfkit yoki shrift topilmadi, PDF hisobot ishlamaydi (package.json yangilanganmi?)"); PDFDoc = null; }
 
 const PORT = process.env.PORT || 3000;
+const APP_NAME = String(process.env.APP_NAME || 'Obyekt Hisob').trim().slice(0, 40) || 'Obyekt Hisob';
 const SECRET = process.env.SECRET || crypto.randomBytes(32).toString('hex');
 const DB_URL = process.env.DATABASE_URL;
 if (!process.env.SECRET) console.warn("DIQQAT: SECRET o'zgaruvchisi yo'q. Har qayta ishga tushganda hamma qaytadan kiradi.");
@@ -72,6 +73,9 @@ const M = {
   crewdate:  { uz: "Bu sanani o'zgartirib bo'lmaydi", ru: 'Эту дату изменить нельзя', en: 'This date cannot be changed' },
   crewinact: { uz: 'Bu ishchi faol emas', ru: 'Этот рабочий неактивен', en: 'This worker is inactive' },
   crewhas:   { uz: "Ishchining davomat yoki to'lov yozuvlari bor, o'chirib bo'lmaydi. \"Faol emas\" qilib qo'ying", ru: 'У рабочего есть записи табеля или выплат, удалить нельзя. Сделайте его неактивным', en: 'This worker has attendance or payment records and cannot be deleted. Mark them inactive instead' },
+  codetaken: { uz: 'Bu kod boshqa firmada ishlatilgan. Boshqa kod yozing', ru: 'Этот код уже используется в другой фирме. Введите другой', en: 'This code is already used by another firm. Enter a different one' },
+  firmhas:   { uz: "Bu firmada obyekt, xarajat, ishchi yoki xodimlar bor, o'chirib bo'lmaydi", ru: 'В этой фирме есть объекты, расходы, рабочие или сотрудники, удалить её нельзя', en: 'This firm has sites, expenses, workers or staff and cannot be deleted' },
+  firmlast:  { uz: "Oxirgi firmani o'chirib bo'lmaydi", ru: 'Нельзя удалить последнюю фирму', en: 'The last firm cannot be deleted' },
   payamt:    { uz: "To'lov summasi noto'g'ri", ru: 'Неверная сумма выплаты', en: 'Invalid payment amount' },
   objhascrew:{ uz: "Bu obyektda ishchilar davomati bor, o'chirib bo'lmaydi", ru: 'На объекте есть записи табеля, удалить его нельзя', en: 'This site has attendance records and cannot be deleted' },
   repbad:    { uz: "Hisobot parametrlari noto'g'ri", ru: 'Неверные параметры отчёта', en: 'Invalid report settings' },
@@ -133,14 +137,14 @@ const rnd = n => Math.round(num(n));
 const sameId = (a, b) => a != null && b != null && String(a) === String(b);
 
 /* Bir oylik hisob: har bir ishchi uchun kunlar, hisoblangan haq, to'langan va qoldiq. Pul ma'lumotlari faqat boshliqqa */
-async function crewStatement(month, boss) {
+async function crewStatement(month, boss, fid) {
   const ms = month + '-01', me = nextMonth(month) + '-01';
   const q = (s, p) => pool.query(s, p).then(r => r.rows);
-  const ws = await q('SELECT id,name,trade,phone,rate,active FROM crew ORDER BY name');
-  const att = await q("SELECT id,worker_id,object_id,to_char(date,'YYYY-MM-DD') AS date,units,rate FROM crew_att WHERE date >= $1 AND date < $2 ORDER BY date, id", [ms, me]);
-  const pays = boss ? await q("SELECT id,worker_id,to_char(date,'YYYY-MM-DD') AS date,amount,kind,note FROM crew_pay WHERE date >= $1 AND date < $2 ORDER BY date, id", [ms, me]) : [];
-  const bAtt = boss ? await q('SELECT worker_id, rate, SUM(units) AS u FROM crew_att WHERE date < $1 GROUP BY worker_id, rate', [ms]) : [];
-  const bPay = boss ? await q('SELECT worker_id, SUM(amount) AS s FROM crew_pay WHERE date < $1 GROUP BY worker_id', [ms]) : [];
+  const ws = await q('SELECT id,name,trade,phone,rate,active FROM crew WHERE firm_id=$1 ORDER BY name', [fid]);
+  const att = await q("SELECT a.id,a.worker_id,a.object_id,to_char(a.date,'YYYY-MM-DD') AS date,a.units,a.rate FROM crew_att a JOIN crew c ON c.id=a.worker_id WHERE c.firm_id=$3 AND a.date >= $1 AND a.date < $2 ORDER BY a.date, a.id", [ms, me, fid]);
+  const pays = boss ? await q("SELECT p.id,p.worker_id,to_char(p.date,'YYYY-MM-DD') AS date,p.amount,p.kind,p.note FROM crew_pay p JOIN crew c ON c.id=p.worker_id WHERE c.firm_id=$3 AND p.date >= $1 AND p.date < $2 ORDER BY p.date, p.id", [ms, me, fid]) : [];
+  const bAtt = boss ? await q('SELECT a.worker_id, a.rate, SUM(a.units) AS u FROM crew_att a JOIN crew c ON c.id=a.worker_id WHERE c.firm_id=$2 AND a.date < $1 GROUP BY a.worker_id, a.rate', [ms, fid]) : [];
+  const bPay = boss ? await q('SELECT p.worker_id, SUM(p.amount) AS s FROM crew_pay p JOIN crew c ON c.id=p.worker_id WHERE c.firm_id=$2 AND p.date < $1 GROUP BY p.worker_id', [ms, fid]) : [];
   const workers = ws.map(w => {
     const mine = att.filter(a => sameId(a.worker_id, w.id)), byObj = {};
     mine.forEach(x => {
@@ -205,15 +209,15 @@ const fmtU = n => { n = num(n); return n === Math.floor(n) ? String(n) : n.toFix
 const monthTitle = (m, L) => L.months[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
 
 /* ---------- Hisobotlar: ma'lumotlarni yig'ish ---------- */
-async function repObjectData(p, L) {
+async function repObjectData(p, L, fid) {
   const q = (s, a) => pool.query(s, a).then(r => r.rows);
-  const ob = (await q('SELECT id,name,note FROM objects WHERE id=$1', [p.object_id]))[0];
+  const ob = (await q('SELECT id,name,note FROM objects WHERE id=$1 AND firm_id=$2', [p.object_id, fid]))[0];
   if (!ob) return null;
   const works = await q('SELECT name,note,pct FROM works WHERE object_id=$1 ORDER BY id', [ob.id]);
   const exps = (await q("SELECT e.name, e.qty, e.sum, to_char(e.date,'YYYY-MM-DD') AS date, e.shop, u.full_name AS by FROM expenses e LEFT JOIN users u ON u.id=e.user_id WHERE e.object_id=$1 AND e.date >= $2 AND e.date <= $3 ORDER BY e.date, e.id", [ob.id, p.from, p.to]))
     .map(e => ({ date: e.date, name: e.name, qty: e.qty || '', shop: e.shop || '', by: e.by || '', sum: num(e.sum) }));
   const ca = await q('SELECT worker_id, rate, SUM(units) AS u FROM crew_att WHERE object_id=$1 AND date >= $2 AND date <= $3 GROUP BY worker_id, rate', [ob.id, p.from, p.to]);
-  const cw = await q('SELECT id,name,trade FROM crew');
+  const cw = await q('SELECT id,name,trade FROM crew WHERE firm_id=$1', [fid]);
   const byW = {};
   ca.forEach(r => { const o = byW[r.worker_id] || (byW[r.worker_id] = { days: 0, sum: 0 }); o.days += num(r.u); o.sum += num(r.u) * num(r.rate); });
   const crew = Object.keys(byW).map(id => { const w = cw.find(x => String(x.id) === id) || {}; return { name: w.name || '?', trade: w.trade || '', days: byW[id].days, sum: rnd(byW[id].sum) }; })
@@ -224,9 +228,9 @@ async function repObjectData(p, L) {
     object: ob, from: p.from, to: p.to, works: works.map(w => ({ name: w.name, pct: num(w.pct), note: w.note || '' })), pct, exps, expTotal, crew, crewTotal,
     crewDays: crew.reduce((a, c) => a + c.days, 0), file: 'hisobot-obyekt-' + p.from + '_' + p.to };
 }
-async function repPayrollData(month, L) {
-  const st = await crewStatement(month, true);
-  const objs = await pool.query('SELECT id,name FROM objects ORDER BY id').then(r => r.rows);
+async function repPayrollData(month, L, fid) {
+  const st = await crewStatement(month, true, fid);
+  const objs = await pool.query('SELECT id,name FROM objects WHERE firm_id=$1 ORDER BY id', [fid]).then(r => r.rows);
   const nd = daysInMonth(month);
   const used = st.workers.filter(w => w.days > 0 || w.paid > 0 || w.prev !== 0 || w.accrued > 0);
   const grid = used.map(w => { const g = new Array(nd).fill(0); st.att.filter(a => a.worker_id === w.id).forEach(a => { g[Number(a.date.slice(8, 10)) - 1] += a.units; }); return g; });
@@ -398,7 +402,18 @@ async function auth(req, res, next) {
   if (!o) return fail(req, res, 401, 'relogin');
   const r = await pool.query('SELECT * FROM users WHERE id=$1 AND active', [o.uid]);
   if (!r.rows[0]) return fail(req, res, 401, 'relogin');
-  req.user = r.rows[0]; next();
+  req.user = r.rows[0];
+  /* Boshliq barcha firmalarni ko'radi: qaysi biri ochiq ekani X-Firm sarlavhasida keladi. Prorab va xodim faqat o'z firmasida */
+  let f = null;
+  if (req.user.role === 'boss') {
+    const want = Number(req.headers['x-firm']) || 0;
+    if (want) f = (await pool.query('SELECT id,name,reg_code FROM firms WHERE id=$1', [want])).rows[0];
+    if (!f) f = (await pool.query('SELECT id,name,reg_code FROM firms ORDER BY id LIMIT 1')).rows[0];
+  } else if (req.user.firm_id) {
+    f = (await pool.query('SELECT id,name,reg_code FROM firms WHERE id=$1', [req.user.firm_id])).rows[0];
+  }
+  if (!f) return fail(req, res, 403, 'forbidden');
+  req.firm = f; req.fid = f.id; next();
 }
 
 /* ---------- Baza ---------- */
@@ -462,6 +477,11 @@ async function init() {
       by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
   `);
   await pool.query('CREATE INDEX IF NOT EXISTS crew_att_date_idx ON crew_att(date)').catch(() => {});
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS firms(
+      id SERIAL PRIMARY KEY, name TEXT NOT NULL, reg_code TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());
+  `);
+  for (const t of ['users', 'objects', 'expenses', 'works', 'crew']) await pool.query('ALTER TABLE ' + t + ' ADD COLUMN IF NOT EXISTS firm_id INT REFERENCES firms(id)');
   await pool.query("DELETE FROM tg_codes WHERE created_at < now() - interval '1 day'");
   await pool.query("DELETE FROM notifications WHERE created_at < now() - interval '60 days'");
   // Ro'yxatdan o'tish faqat boshliq bergan kod bilan. Birinchi marta tasodifiy 6 xonali kod beriladi; boshliq Profilda o'zgartiradi (bo'sh = yopiq)
@@ -470,6 +490,16 @@ async function init() {
     if (!(await getSetting('reg_code'))) await setSetting('reg_code', String(crypto.randomInt(100000, 1000000)));
     await setSetting('reg_mig2', '1');
   }
+
+  /* Eski (bitta firmali) baza: hamma narsa 1-firmaga o'tadi. Firma nomi va ro'yxatdan o'tish kodi shu firmaga ko'chadi */
+  let first = (await pool.query('SELECT id FROM firms ORDER BY id LIMIT 1')).rows[0];
+  if (!first) {
+    const nm = (await getSetting('firm')) || 'SHERA MAKS GROUP MCHJ';
+    first = (await pool.query('INSERT INTO firms(name,reg_code) VALUES($1,$2) RETURNING id', [nm, await getSetting('reg_code')])).rows[0];
+  }
+  for (const t of ['objects', 'expenses', 'works', 'crew']) await pool.query('UPDATE ' + t + ' SET firm_id=$1 WHERE firm_id IS NULL', [first.id]);
+  await pool.query("UPDATE users SET firm_id=$1 WHERE firm_id IS NULL AND role<>'boss'", [first.id]);
+  for (const t of ['expenses', 'works', 'objects', 'crew', 'users']) await pool.query('CREATE INDEX IF NOT EXISTS ' + t + '_firm_idx ON ' + t + '(firm_id)').catch(() => {});
 
   const n = await pool.query('SELECT count(*)::int AS n FROM users');
   const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
@@ -510,7 +540,8 @@ app.post('/api/login', wrap(async (req, res) => {
 // Kirish oynasi uchun: firma nomi va ro'yxatdan o'tish ochiqmi
 app.get('/api/public', wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ firm: await getSetting('firm'), reg_open: !!(await getSetting('reg_code')) });
+  const n = (await pool.query("SELECT count(*)::int AS n FROM firms WHERE reg_code<>''")).rows[0].n;
+  res.json({ app: APP_NAME, firm: APP_NAME, reg_open: n > 0 });
 }));
 
 // Xodim o'zi ro'yxatdan o'tadi: login va parolni o'zi tanlaydi, boshliq bergan kodni kiritadi. Doim "xodim" darajasi.
@@ -518,18 +549,22 @@ app.post('/api/register', wrap(async (req, res) => {
   const ip = clientIp(req);
   if (limited(ip)) return fail(req, res, 429, 'toomany');
   const b = req.body || {};
-  const code = await getSetting('reg_code');
-  if (!code) return fail(req, res, 403, 'regclosed');
+  const codes = (await pool.query("SELECT id,reg_code FROM firms WHERE reg_code<>''")).rows;
+  if (!codes.length) return fail(req, res, 403, 'regclosed');
   if (regLimited(ip)) return fail(req, res, 429, 'regmany');
-  if (!safeEq(str(b.code, 30).toLowerCase(), code.toLowerCase())) { strike(ip); return bad(req, res, 'regcode'); }
+  /* Kod qaysi firmaniki bo'lsa, xodim o'sha firmaga qo'shiladi */
+  const given = str(b.code, 30).toLowerCase();
+  let firmId = 0;
+  for (const c of codes) if (safeEq(given, c.reg_code.toLowerCase())) firmId = c.id;
+  if (!firmId) { strike(ip); return bad(req, res, 'regcode'); }
   const login = str(b.login, 40).toLowerCase(), name = str(b.full_name, 80), pass = String(b.password || '');
   if (!LOGIN_RE.test(login)) return bad(req, res, 'login');
   if (!name) return bad(req, res, 'fullname');
   if (pass.length < 6 || pass.length > 100) return bad(req, res, 'passlen');
   let u;
   try {
-    const r = await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role) VALUES($1,$2,$3,$4,'worker') RETURNING *",
-      [login, hashPass(pass), name, str(b.position, 60)]);
+    const r = await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role,firm_id) VALUES($1,$2,$3,$4,'worker',$5) RETURNING *",
+      [login, hashPass(pass), name, str(b.position, 60), firmId]);
     u = r.rows[0];
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
   regs.get(ip).n++;
@@ -545,8 +580,10 @@ app.get('/api/dl/:token', async (req, res) => {
     const u = (await pool.query('SELECT id,role FROM users WHERE id=$1 AND active', [o.u])).rows[0];
     if (!u || u.role !== 'boss') return err(403, 'forbidden');
     if ((p.fmt === 'xlsx' && !ExcelJS) || (p.fmt === 'pdf' && !PDFDoc)) return err(500, 'repnolib');
-    const L = RL[lg], firm = await getSetting('firm');
-    const d = p.type === 'object' ? await repObjectData(p, L) : await repPayrollData(p.month, L);
+    const fr = (await pool.query('SELECT id,name FROM firms WHERE id=$1', [Number(p.firm) || 0])).rows[0];
+    if (!fr) return err(404, 'notfound');
+    const L = RL[lg], firm = fr.name;
+    const d = p.type === 'object' ? await repObjectData(p, L, fr.id) : await repPayrollData(p.month, L, fr.id);
     if (!d) return err(404, 'notfound');
     const buf = p.fmt === 'pdf' ? await buildPdf(d, L, firm) : await buildXlsx(d, L, firm);
     res.set({
@@ -570,11 +607,13 @@ const REQ_SQL = `SELECT r.id, r.object_id, o.name AS object, r.item, r.qty, r.no
 
 /* ---------- Bildirishnomalar (ilova ichida + Telegram botga) ---------- */
 const iq = d => d.item + (d.qty ? ' \u2014 ' + d.qty : '');
+const fx = d => d.firm ? ' \u2022 ' + d.firm : '';
+const firmTag = async f => (await pool.query('SELECT count(*)::int AS n FROM firms')).rows[0].n > 1 ? f.name : '';
 const NT = {
   req_new: {
-    uz: d => `\u{1F195} Yangi zayavka\n${d.by} \u2022 ${d.object}\n${iq(d)}`,
-    ru: d => `\u{1F195} Новая заявка\n${d.by} \u2022 ${d.object}\n${iq(d)}`,
-    en: d => `\u{1F195} New request\n${d.by} \u2022 ${d.object}\n${iq(d)}`
+    uz: d => `\u{1F195} Yangi zayavka\n${d.by} \u2022 ${d.object}${fx(d)}\n${iq(d)}`,
+    ru: d => `\u{1F195} Новая заявка\n${d.by} \u2022 ${d.object}${fx(d)}\n${iq(d)}`,
+    en: d => `\u{1F195} New request\n${d.by} \u2022 ${d.object}${fx(d)}\n${iq(d)}`
   },
   req_approved: {
     uz: d => `\u2705 Direktor olishga ruxsat berdi\n${d.object}: ${iq(d)}` + (d.note ? `\n${d.note}` : ''),
@@ -587,9 +626,9 @@ const NT = {
     en: d => `\u274C The director rejected the request\n${d.object}: ${iq(d)}` + (d.note ? `\n${d.note}` : '')
   },
   req_bought: {
-    uz: d => `\u{1F6D2} ${d.by} sotib oldi\n${d.object}: ${d.item}\n${d.sum} so'm` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : ''),
-    ru: d => `\u{1F6D2} ${d.by} купил(а)\n${d.object}: ${d.item}\n${d.sum} сум` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : ''),
-    en: d => `\u{1F6D2} ${d.by} bought it\n${d.object}: ${d.item}\n${d.sum} UZS` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : '')
+    uz: d => `\u{1F6D2} ${d.by} sotib oldi\n${d.object}${fx(d)}: ${d.item}\n${d.sum} so'm` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : ''),
+    ru: d => `\u{1F6D2} ${d.by} купил(а)\n${d.object}${fx(d)}: ${d.item}\n${d.sum} сум` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : ''),
+    en: d => `\u{1F6D2} ${d.by} bought it\n${d.object}${fx(d)}: ${d.item}\n${d.sum} UZS` + (d.shop ? `\n\u{1F4CD} ${d.shop}` : '')
   }
 };
 async function notify(uids, type, data) {
@@ -619,27 +658,29 @@ async function notifList(uid) {
 app.get('/api/data', wrap(async (req, res) => {
   const me = req.user, mgr = isMgr(me), L = langHdr(req);
   if (L && L !== me.lang) await pool.query('UPDATE users SET lang=$1 WHERE id=$2', [L, me.id]);
+  const fid = req.fid;
   const ex = mgr
-    ? await pool.query(EXP_SQL + ' ORDER BY e.date DESC, e.id DESC LIMIT 3000')
-    : await pool.query(EXP_SQL + ' WHERE e.user_id=$1 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [me.id]);
+    ? await pool.query(EXP_SQL + ' WHERE e.firm_id=$1 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [fid])
+    : await pool.query(EXP_SQL + ' WHERE e.firm_id=$1 AND e.user_id=$2 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [fid, me.id]);
   const ag = mgr
-    ? await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses GROUP BY object_id')
-    : await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses WHERE user_id=$1 GROUP BY object_id', [me.id]);
-  const w = await pool.query('SELECT id,name,note,pct,object_id FROM works ORDER BY id');
+    ? await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses WHERE firm_id=$1 GROUP BY object_id', [fid])
+    : await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses WHERE firm_id=$1 AND user_id=$2 GROUP BY object_id', [fid, me.id]);
+  const w = await pool.query('SELECT id,name,note,pct,object_id FROM works WHERE firm_id=$1 ORDER BY id', [fid]);
   const rq = mgr
-    ? await pool.query(REQ_SQL + ' ORDER BY r.id DESC LIMIT 500')
-    : await pool.query(REQ_SQL + ' WHERE r.user_id=$1 ORDER BY r.id DESC LIMIT 500', [me.id]);
-  const ob = await pool.query('SELECT id,name,note FROM objects ORDER BY id DESC');
+    ? await pool.query(REQ_SQL + ' WHERE o.firm_id=$1 ORDER BY r.id DESC LIMIT 500', [fid])
+    : await pool.query(REQ_SQL + ' WHERE o.firm_id=$1 AND r.user_id=$2 ORDER BY r.id DESC LIMIT 500', [fid, me.id]);
+  const ob = await pool.query('SELECT id,name,note FROM objects WHERE firm_id=$1 ORDER BY id DESC', [fid]);
   const sum = (oid) => { const a = ag.rows.find(x => (x.object_id == null ? null : Number(x.object_id)) === oid); return { spent: a ? a.s : 0, exp_n: a ? a.n : 0 }; };
   const jobs = (oid) => { const l = w.rows.filter(x => (x.object_id == null ? null : Number(x.object_id)) === oid); return { works_n: l.length, pct: l.length ? Math.round(l.reduce((a, x) => a + x.pct, 0) / l.length) : 0 }; };
   const objects = ob.rows.map(o => Object.assign({ id: o.id, name: o.name, note: o.note }, sum(o.id), jobs(o.id),
     { req_pending: rq.rows.filter(r => r.object_id === o.id && r.status === 'pending').length }));
   const orphan = Object.assign(sum(null), jobs(null));
-  const out = { me: pub(me), firm: await getSetting('firm'), objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
+  const out = { me: pub(me), app: APP_NAME, firm: req.firm.name, firm_id: req.fid, objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
     expenses: ex.rows, works: w.rows, requests: rq.rows, users: [], notifs: await notifList(me.id), tg_bot: !!BOT, tg_user: BOT_USER };
   if (me.role === 'boss') {
-    out.users = (await pool.query('SELECT id,login,full_name,position,role,active FROM users ORDER BY id')).rows.map(pub);
-    out.reg_code = await getSetting('reg_code');
+    out.users = (await pool.query("SELECT id,login,full_name,position,role,active FROM users WHERE firm_id=$1 OR role='boss' ORDER BY id", [fid])).rows.map(pub);
+    out.reg_code = req.firm.reg_code || '';
+    out.firms = (await pool.query('SELECT id,name FROM firms ORDER BY id')).rows;
   }
   res.json(out);
 }));
@@ -690,7 +731,7 @@ app.post('/api/tg/test', wrap(async (req, res) => {
 }));
 
 app.get('/api/photo/:id', wrap(async (req, res) => {
-  const r = await pool.query('SELECT photo,user_id FROM expenses WHERE id=$1', [Number(req.params.id) || 0]);
+  const r = await pool.query('SELECT photo,user_id FROM expenses WHERE id=$1 AND firm_id=$2', [Number(req.params.id) || 0, req.fid]);
   const e = r.rows[0];
   if (!e || !e.photo || (!isMgr(req.user) && e.user_id !== req.user.id)) return res.status(404).end();
   const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(e.photo);
@@ -704,20 +745,20 @@ function objBody(b) {
   const name = str(b.name, 80); if (!name) return { err: 'objname' };
   return { name, note: str(b.note, 300) };
 }
-const objExists = async id => (await pool.query('SELECT id,name FROM objects WHERE id=$1', [Number(id) || 0])).rows[0];
+const objExists = async (id, fid) => (await pool.query('SELECT id,name FROM objects WHERE id=$1 AND firm_id=$2', [Number(id) || 0, fid])).rows[0];
 app.post('/api/objects', need('boss', 'foreman'), wrap(async (req, res) => {
   const b = objBody(req.body); if (b.err) return bad(req, res, b.err);
-  const r = await pool.query('INSERT INTO objects(name,note,created_by) VALUES($1,$2,$3) RETURNING id', [b.name, b.note, req.user.id]);
+  const r = await pool.query('INSERT INTO objects(name,note,created_by,firm_id) VALUES($1,$2,$3,$4) RETURNING id', [b.name, b.note, req.user.id, req.fid]);
   res.json({ id: r.rows[0].id });
 }));
 app.put('/api/objects/:id', need('boss', 'foreman'), wrap(async (req, res) => {
   const b = objBody(req.body); if (b.err) return bad(req, res, b.err);
-  if (!(await objExists(req.params.id))) return fail(req, res, 404, 'notfound');
+  if (!(await objExists(req.params.id, req.fid))) return fail(req, res, 404, 'notfound');
   await pool.query('UPDATE objects SET name=$1,note=$2 WHERE id=$3', [b.name, b.note, Number(req.params.id)]); res.json({ ok: true });
 }));
 app.delete('/api/objects/:id', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
-  if (!(await objExists(id))) return fail(req, res, 404, 'notfound');
+  if (!(await objExists(id, req.fid))) return fail(req, res, 404, 'notfound');
   const c = await pool.query('SELECT count(*)::int AS n FROM expenses WHERE object_id=$1', [id]);
   if (c.rows[0].n > 0) return bad(req, res, 'objhasexp');
   const ca = await pool.query('SELECT count(*)::int AS n FROM crew_att WHERE object_id=$1', [id]);
@@ -751,7 +792,7 @@ app.post('/api/expenses', wrap(async (req, res) => {
   let oid = Number((req.body || {}).object_id) || 0, rq = null;
   const rid = Number((req.body || {}).request_id) || 0;
   if (rid) {
-    rq = (await pool.query('SELECT * FROM requests WHERE id=$1', [rid])).rows[0];
+    rq = (await pool.query('SELECT r.* FROM requests r JOIN objects o ON o.id=r.object_id WHERE r.id=$1 AND o.firm_id=$2', [rid, req.fid])).rows[0];
     if (!rq || rq.status !== 'approved' || (!isMgr(req.user) && rq.user_id !== req.user.id)) return bad(req, res, 'reqstate');
     oid = rq.object_id;
     // Zayavka bo'yicha sotib olishda isbot majburiy: qayerdan olingan, rasm va joylashuv (yoki manzil)
@@ -759,19 +800,19 @@ app.post('/api/expenses', wrap(async (req, res) => {
     if (!b.photo) return bad(req, res, 'buyphoto');
     if (b.lat === null && !b.address) return bad(req, res, 'buyloc');
   }
-  const ob = await objExists(oid); if (!ob) return bad(req, res, 'objreq');
-  const r = await pool.query('INSERT INTO expenses(name,qty,sum,date,note,photo,user_id,object_id,shop,address,lat,lng) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [b.name, b.qty, b.sum, b.date, b.note, b.photo || null, req.user.id, oid, b.shop, b.address, b.lat, b.lng]);
+  const ob = await objExists(oid, req.fid); if (!ob) return bad(req, res, 'objreq');
+  const r = await pool.query('INSERT INTO expenses(name,qty,sum,date,note,photo,user_id,object_id,shop,address,lat,lng,firm_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id',
+    [b.name, b.qty, b.sum, b.date, b.note, b.photo || null, req.user.id, oid, b.shop, b.address, b.lat, b.lng, req.fid]);
   const id = r.rows[0].id;
   if (rq) {
     await pool.query("UPDATE requests SET status='bought', expense_id=$1 WHERE id=$2 AND status='approved'", [id, rq.id]);
-    await notify(await bossIds(req.user.id), 'req_bought', { rid: rq.id, object: ob.name, item: rq.item, qty: rq.qty, by: req.user.full_name, shop: b.shop, sum: String(b.sum).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
+    await notify(await bossIds(req.user.id), 'req_bought', { rid: rq.id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, item: rq.item, qty: rq.qty, by: req.user.full_name, shop: b.shop, sum: String(b.sum).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
   }
   res.json({ id });
 }));
 
 async function ownedExpense(req, res) {
-  const r = await pool.query('SELECT id,user_id FROM expenses WHERE id=$1', [Number(req.params.id) || 0]);
+  const r = await pool.query('SELECT id,user_id FROM expenses WHERE id=$1 AND firm_id=$2', [Number(req.params.id) || 0, req.fid]);
   const e = r.rows[0];
   if (!e) { fail(req, res, 404, 'notfound'); return null; }
   if (!isMgr(req.user) && e.user_id !== req.user.id) { fail(req, res, 403, 'forbidden'); return null; }
@@ -780,7 +821,7 @@ async function ownedExpense(req, res) {
 app.put('/api/expenses/:id', wrap(async (req, res) => {
   const e = await ownedExpense(req, res); if (!e) return;
   const b = expBody(req.body); if (b.err) return bad(req, res, b.err);
-  const ob = await objExists((req.body || {}).object_id); if (!ob) return bad(req, res, 'objreq');
+  const ob = await objExists((req.body || {}).object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
   // Yuborilmagan maydonlar o'zgarmay qoladi (do'kon, manzil, joylashuv)
   const cur = (await pool.query('SELECT shop,address,lat,lng FROM expenses WHERE id=$1', [e.id])).rows[0] || {}, rb = req.body || {};
   const shop = rb.shop !== undefined ? b.shop : cur.shop, address = rb.address !== undefined ? b.address : cur.address;
@@ -796,40 +837,40 @@ app.delete('/api/expenses/:id', wrap(async (req, res) => {
 }));
 
 /* Ishlar (har biri bitta obyektda): faqat boshliq va prorab o'zgartiradi */
-async function workBody(b) {
+async function workBody(b, fid) {
   b = b || {};
   const name = str(b.name, 80), pct = Math.round(Number(b.pct));
   if (!name) return { err: 'workname' };
   if (!(pct >= 0 && pct <= 100)) return { err: 'workpct' };
-  const ob = await objExists(b.object_id); if (!ob) return { err: 'objreq' };
+  const ob = await objExists(b.object_id, fid); if (!ob) return { err: 'objreq' };
   return { name, pct, note: str(b.note, 300), oid: ob.id };
 }
 app.post('/api/works', need('boss', 'foreman'), wrap(async (req, res) => {
-  const b = await workBody(req.body); if (b.err) return bad(req, res, b.err);
-  await pool.query('INSERT INTO works(name,note,pct,object_id) VALUES($1,$2,$3,$4)', [b.name, b.note, b.pct, b.oid]); res.json({ ok: true });
+  const b = await workBody(req.body, req.fid); if (b.err) return bad(req, res, b.err);
+  await pool.query('INSERT INTO works(name,note,pct,object_id,firm_id) VALUES($1,$2,$3,$4,$5)', [b.name, b.note, b.pct, b.oid, req.fid]); res.json({ ok: true });
 }));
 app.put('/api/works/:id', need('boss', 'foreman'), wrap(async (req, res) => {
-  const b = await workBody(req.body); if (b.err) return bad(req, res, b.err);
-  await pool.query('UPDATE works SET name=$1,note=$2,pct=$3,object_id=$4 WHERE id=$5', [b.name, b.note, b.pct, b.oid, Number(req.params.id) || 0]); res.json({ ok: true });
+  const b = await workBody(req.body, req.fid); if (b.err) return bad(req, res, b.err);
+  await pool.query('UPDATE works SET name=$1,note=$2,pct=$3,object_id=$4 WHERE id=$5 AND firm_id=$6', [b.name, b.note, b.pct, b.oid, Number(req.params.id) || 0, req.fid]); res.json({ ok: true });
 }));
 app.delete('/api/works/:id', need('boss', 'foreman'), wrap(async (req, res) => {
-  await pool.query('DELETE FROM works WHERE id=$1', [Number(req.params.id) || 0]); res.json({ ok: true });
+  await pool.query('DELETE FROM works WHERE id=$1 AND firm_id=$2', [Number(req.params.id) || 0, req.fid]); res.json({ ok: true });
 }));
 
 /* Zayavkalar: prorab (va xodim) yuboradi, boshliq ruxsat beradi yoki rad etadi, yuboruvchiga bildirishnoma boradi */
 app.post('/api/requests', need('foreman', 'worker'), wrap(async (req, res) => {
   const b = req.body || {}, item = str(b.item, 100), qty = str(b.qty, 30), note = str(b.note, 300);
   if (!item) return bad(req, res, 'reqitem');
-  const ob = await objExists(b.object_id); if (!ob) return bad(req, res, 'objreq');
+  const ob = await objExists(b.object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
   const r = await pool.query('INSERT INTO requests(object_id,item,qty,note,user_id) VALUES($1,$2,$3,$4,$5) RETURNING id', [ob.id, item, qty, note, req.user.id]);
-  await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, object: ob.name, item, qty, by: req.user.full_name });
+  await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, item, qty, by: req.user.full_name });
   res.json({ id: r.rows[0].id });
 }));
 app.put('/api/requests/:id/decide', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0, b = req.body || {};
   const st = b.action === 'approve' ? 'approved' : b.action === 'reject' ? 'rejected' : null;
   if (!st) return bad(req, res, 'badact');
-  const r = (await pool.query(REQ_SQL + ' WHERE r.id=$1', [id])).rows[0];
+  const r = (await pool.query(REQ_SQL + ' WHERE r.id=$1 AND o.firm_id=$2', [id, req.fid])).rows[0];
   if (!r) return fail(req, res, 404, 'notfound');
   const note = str(b.note, 300);
   const u = await pool.query("UPDATE requests SET status=$1, decided_by=$2, decided_at=now(), dec_note=$3 WHERE id=$4 AND status='pending' RETURNING id", [st, req.user.id, note, id]);
@@ -838,13 +879,14 @@ app.put('/api/requests/:id/decide', need('boss'), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 app.delete('/api/requests/:id', wrap(async (req, res) => {
-  const r = (await pool.query('SELECT id,user_id,status FROM requests WHERE id=$1', [Number(req.params.id) || 0])).rows[0];
+  const r = (await pool.query('SELECT r.id,r.user_id,r.status FROM requests r JOIN objects o ON o.id=r.object_id WHERE r.id=$1 AND o.firm_id=$2', [Number(req.params.id) || 0, req.fid])).rows[0];
   if (!r) return fail(req, res, 404, 'notfound');
   if (req.user.role !== 'boss' && !(r.user_id === req.user.id && r.status === 'pending')) return fail(req, res, 403, 'forbidden');
   await pool.query('DELETE FROM requests WHERE id=$1', [r.id]); res.json({ ok: true });
 }));
 
-/* Xodimlar: faqat boshliq */
+/* Xodimlar: faqat boshliq. Boshliq har qanday firmaning xodimini va boshqa boshliqlarni boshqaradi, boshqa firmaning prorabi/xodimiga tegmaydi */
+const userInScope = async (id, fid) => (await pool.query("SELECT id,role,firm_id FROM users WHERE id=$1 AND (firm_id=$2 OR role='boss')", [id, fid])).rows[0];
 app.post('/api/users', need('boss'), wrap(async (req, res) => {
   const b = req.body || {}, login = str(b.login, 40).toLowerCase(), name = str(b.full_name, 80), pass = String(b.password || '');
   if (!LOGIN_RE.test(login)) return bad(req, res, 'login');
@@ -852,7 +894,7 @@ app.post('/api/users', need('boss'), wrap(async (req, res) => {
   if (pass.length < 6 || pass.length > 100) return bad(req, res, 'passlen');
   if (!ROLES.includes(b.role)) return bad(req, res, 'role');
   try {
-    await pool.query('INSERT INTO users(login,pass_hash,full_name,position,role) VALUES($1,$2,$3,$4,$5)', [login, hashPass(pass), name, str(b.position, 60), b.role]);
+    await pool.query('INSERT INTO users(login,pass_hash,full_name,position,role,firm_id) VALUES($1,$2,$3,$4,$5,$6)', [login, hashPass(pass), name, str(b.position, 60), b.role, b.role === 'boss' ? null : req.fid]);
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
   res.json({ ok: true });
 }));
@@ -863,13 +905,17 @@ app.put('/api/users/:id', need('boss'), wrap(async (req, res) => {
   const active = b.active !== false;
   if (id === req.user.id && (b.role !== 'boss' || !active)) return bad(req, res, 'selfrole');
   if (b.password && (String(b.password).length < 6 || String(b.password).length > 100)) return bad(req, res, 'passlen');
-  await pool.query('UPDATE users SET full_name=$1,position=$2,role=$3,active=$4 WHERE id=$5', [name, str(b.position, 60), b.role, active, id]);
+  const tu = await userInScope(id, req.fid);
+  if (!tu) return fail(req, res, 404, 'notfound');
+  const ufid = b.role === 'boss' ? null : (tu.firm_id || req.fid);
+  await pool.query('UPDATE users SET full_name=$1,position=$2,role=$3,active=$4,firm_id=$6 WHERE id=$5', [name, str(b.position, 60), b.role, active, id, ufid]);
   if (b.password) await pool.query('UPDATE users SET pass_hash=$1 WHERE id=$2', [hashPass(String(b.password)), id]);
   res.json({ ok: true });
 }));
 app.delete('/api/users/:id', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
   if (id === req.user.id) return bad(req, res, 'selfdel');
+  if (!(await userInScope(id, req.fid))) return fail(req, res, 404, 'notfound');
   await pool.query('DELETE FROM users WHERE id=$1', [id]); res.json({ ok: true });
 }));
 
@@ -878,7 +924,7 @@ app.delete('/api/users/:id', need('boss'), wrap(async (req, res) => {
 app.get('/api/crew', need('boss', 'foreman'), wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   let m = str(req.query.month, 7); if (!validMonth(m)) m = todayUTC().slice(0, 7);
-  res.json(await crewStatement(m, req.user.role === 'boss'));
+  res.json(await crewStatement(m, req.user.role === 'boss', req.fid));
 }));
 function crewBody(b, boss) {
   b = b || {};
@@ -891,12 +937,12 @@ function crewBody(b, boss) {
 }
 app.post('/api/crew/workers', need('boss', 'foreman'), wrap(async (req, res) => {
   const b = crewBody(req.body, req.user.role === 'boss'); if (b.err) return bad(req, res, b.err);
-  const r = await pool.query('INSERT INTO crew(name,trade,phone,rate) VALUES($1,$2,$3,$4) RETURNING id', [b.name, b.trade, b.phone, b.rate || 0]);
+  const r = await pool.query('INSERT INTO crew(name,trade,phone,rate,firm_id) VALUES($1,$2,$3,$4,$5) RETURNING id', [b.name, b.trade, b.phone, b.rate || 0, req.fid]);
   res.json({ id: r.rows[0].id });
 }));
 app.put('/api/crew/workers/:id', need('boss', 'foreman'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0, boss = req.user.role === 'boss';
-  const cur = (await pool.query('SELECT id,rate FROM crew WHERE id=$1', [id])).rows[0];
+  const cur = (await pool.query('SELECT id,rate FROM crew WHERE id=$1 AND firm_id=$2', [id, req.fid])).rows[0];
   if (!cur) return fail(req, res, 404, 'notfound');
   const b = crewBody(req.body, boss); if (b.err) return bad(req, res, b.err);
   const active = (req.body || {}).active !== false;
@@ -910,7 +956,7 @@ app.put('/api/crew/workers/:id', need('boss', 'foreman'), wrap(async (req, res) 
 }));
 app.delete('/api/crew/workers/:id', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
-  if (!(await pool.query('SELECT id FROM crew WHERE id=$1', [id])).rows[0]) return fail(req, res, 404, 'notfound');
+  if (!(await pool.query('SELECT id FROM crew WHERE id=$1 AND firm_id=$2', [id, req.fid])).rows[0]) return fail(req, res, 404, 'notfound');
   const a = await pool.query('SELECT count(*)::int AS n FROM crew_att WHERE worker_id=$1', [id]);
   const p = await pool.query('SELECT count(*)::int AS n FROM crew_pay WHERE worker_id=$1', [id]);
   if (a.rows[0].n > 0 || p.rows[0].n > 0) return bad(req, res, 'crewhas');
@@ -922,9 +968,9 @@ app.put('/api/crew/att', need('boss', 'foreman'), wrap(async (req, res) => {
   const b = req.body || {}, wid = Number(b.worker_id) || 0, oid = Number(b.object_id) || 0, date = str(b.date, 10), units = Number(b.units);
   if (![0, 0.5, 1].includes(units)) return bad(req, res, 'crewunits');
   if (!validDate(date)) return bad(req, res, 'expdate');
-  const w = (await pool.query('SELECT id,rate,active FROM crew WHERE id=$1', [wid])).rows[0];
+  const w = (await pool.query('SELECT id,rate,active FROM crew WHERE id=$1 AND firm_id=$2', [wid, req.fid])).rows[0];
   if (!w) return fail(req, res, 404, 'notfound');
-  if (!(await objExists(oid))) return bad(req, res, 'objreq');
+  if (!(await objExists(oid, req.fid))) return bad(req, res, 'objreq');
   const tdy = todayUTC();
   if (date > addDays(tdy, 1) || (req.user.role !== 'boss' && date < addDays(tdy, -15))) return bad(req, res, 'crewdate');
   if (units > 0) {
@@ -942,13 +988,16 @@ app.post('/api/crew/pay', need('boss'), wrap(async (req, res) => {
   const b = req.body || {}, wid = Number(b.worker_id) || 0, amount = Math.round(Number(b.amount)), date = str(b.date, 10) || todayUTC();
   if (!(amount > 0) || amount > 1e12) return bad(req, res, 'payamt');
   if (!validDate(date) || date > addDays(todayUTC(), 1)) return bad(req, res, 'expdate');
-  if (!(await pool.query('SELECT id FROM crew WHERE id=$1', [wid])).rows[0]) return fail(req, res, 404, 'notfound');
+  if (!(await pool.query('SELECT id FROM crew WHERE id=$1 AND firm_id=$2', [wid, req.fid])).rows[0]) return fail(req, res, 404, 'notfound');
   const r = await pool.query('INSERT INTO crew_pay(worker_id,date,amount,kind,note,by_user) VALUES($1,$2,$3,$4,$5,$6) RETURNING id',
     [wid, date, amount, b.kind === 'salary' ? 'salary' : 'advance', str(b.note, 200), req.user.id]);
   res.json({ id: r.rows[0].id });
 }));
 app.delete('/api/crew/pay/:id', need('boss'), wrap(async (req, res) => {
-  await pool.query('DELETE FROM crew_pay WHERE id=$1', [Number(req.params.id) || 0]); res.json({ ok: true });
+  const pid = Number(req.params.id) || 0;
+  const pp = (await pool.query('SELECT p.id FROM crew_pay p JOIN crew c ON c.id=p.worker_id WHERE p.id=$1 AND c.firm_id=$2', [pid, req.fid])).rows[0];
+  if (!pp) return fail(req, res, 404, 'notfound');
+  await pool.query('DELETE FROM crew_pay WHERE id=$1', [pid]); res.json({ ok: true });
 }));
 
 /* Hisobot: tekshiradi va 10 daqiqalik yuklab olish havolasini beradi */
@@ -956,11 +1005,11 @@ app.post('/api/report/link', need('boss'), wrap(async (req, res) => {
   const b = req.body || {}, fmt = b.fmt === 'pdf' ? 'pdf' : b.fmt === 'xlsx' ? 'xlsx' : '';
   if (!fmt) return bad(req, res, 'repbad');
   if ((fmt === 'xlsx' && !ExcelJS) || (fmt === 'pdf' && !PDFDoc)) return bad(req, res, 'repnolib');
-  const p = { type: b.type, fmt, lang: lang(req) };
+  const p = { type: b.type, fmt, lang: lang(req), firm: req.fid };
   if (b.type === 'object') {
     p.object_id = Number(b.object_id) || 0; p.from = str(b.from, 10); p.to = str(b.to, 10);
     if (!validDate(p.from) || !validDate(p.to) || p.from > p.to || addDays(p.from, 1100) < p.to) return bad(req, res, 'repbad');
-    if (!(await objExists(p.object_id))) return bad(req, res, 'objreq');
+    if (!(await objExists(p.object_id, req.fid))) return bad(req, res, 'objreq');
   } else if (b.type === 'payroll') {
     p.month = str(b.month, 7); if (!validMonth(p.month)) return bad(req, res, 'repbad');
   } else return bad(req, res, 'repbad');
@@ -975,39 +1024,62 @@ app.post('/api/password', wrap(async (req, res) => {
 }));
 app.put('/api/firm', need('boss'), wrap(async (req, res) => {
   const f = str((req.body || {}).firm, 60); if (!f) return bad(req, res, 'firm');
-  await setSetting('firm', f); res.json({ ok: true });
+  await pool.query('UPDATE firms SET name=$1 WHERE id=$2', [f, req.fid]); res.json({ ok: true });
+}));
+/* Firma qo'shish va o'chirish: faqat boshliq (egasi). O'chirish faqat bo'sh firmani */
+app.post('/api/firms', need('boss'), wrap(async (req, res) => {
+  const f = str((req.body || {}).name, 60); if (!f) return bad(req, res, 'firm');
+  const used = (await pool.query('SELECT reg_code FROM firms')).rows.map(x => String(x.reg_code).toLowerCase());
+  let code = ''; do { code = String(crypto.randomInt(100000, 1000000)); } while (used.includes(code));
+  const r = await pool.query('INSERT INTO firms(name,reg_code) VALUES($1,$2) RETURNING id', [f, code]);
+  res.json({ id: r.rows[0].id });
+}));
+app.delete('/api/firms/:id', need('boss'), wrap(async (req, res) => {
+  const id = Number(req.params.id) || 0, cnt = async (sql) => (await pool.query(sql, [id])).rows[0].n;
+  if (!(await pool.query('SELECT id FROM firms WHERE id=$1', [id])).rows[0]) return fail(req, res, 404, 'notfound');
+  if ((await pool.query('SELECT count(*)::int AS n FROM firms')).rows[0].n < 2) return bad(req, res, 'firmlast');
+  const n = (await cnt('SELECT count(*)::int AS n FROM objects WHERE firm_id=$1')) + (await cnt('SELECT count(*)::int AS n FROM expenses WHERE firm_id=$1')) +
+    (await cnt('SELECT count(*)::int AS n FROM works WHERE firm_id=$1')) + (await cnt('SELECT count(*)::int AS n FROM crew WHERE firm_id=$1')) +
+    (await cnt("SELECT count(*)::int AS n FROM users WHERE firm_id=$1 AND role<>'boss'"));
+  if (n > 0) return bad(req, res, 'firmhas');
+  await pool.query('DELETE FROM firms WHERE id=$1', [id]); res.json({ ok: true });
 }));
 // Ro'yxatdan o'tish kodi (bo'sh = ro'yxatdan o'tish yopiq)
 app.put('/api/regcode', need('boss'), wrap(async (req, res) => {
   const c = str((req.body || {}).code, 30).replace(/\s+/g, '');
   if (c && c.length < 4) return bad(req, res, 'codelen');
-  await setSetting('reg_code', c); res.json({ ok: true });
+  if (c) {
+    const o = (await pool.query("SELECT id,reg_code FROM firms WHERE id<>$1 AND reg_code<>''", [req.fid])).rows;
+    if (o.some(x => String(x.reg_code).toLowerCase() === c.toLowerCase())) return bad(req, res, 'codetaken');
+  }
+  await pool.query('UPDATE firms SET reg_code=$1 WHERE id=$2', [c, req.fid]); res.json({ ok: true });
 }));
 
 /* ---------- Telegram bot (ixtiyoriy) ---------- */
 const BOT_TEXT = {
   uz: {
-    start: "Assalomu alaykum! SHERA MAKS GROUP MCHJ hisob-kitob botiga xush kelibsiz.\n\nPastdagi tugmani bosib mini appga kiring va ishni boshlashingiz mumkin: obyektlar bo'yicha xarajatlarni kiriting, rasm yuboring, ishlar holatini ko'ring, zayavka yuboring.\n\nLogin va parolingiz bo'lmasa, ilovada \"Ro'yxatdan o'tish\" ni bosing va boshliqdan kod so'rang.",
+    start: "Assalomu alaykum! {APP} botiga xush kelibsiz.\n\nPastdagi tugmani bosib mini appga kiring va ishni boshlashingiz mumkin: obyektlar bo'yicha xarajatlarni kiriting, rasm yuboring, ishlar holatini ko'ring, zayavka yuboring.\n\nLogin va parolingiz bo'lmasa, ilovada \"Ro'yxatdan o'tish\" ni bosing va boshliqdan kod so'rang.",
     more: 'Ishni davom ettirish uchun tugmani bosing.', btn: 'Mini appni ochish',
     linkok: "\u2705 Telegram ulandi. Endi zayavkalar va xabarlar telefoningizga shu yerga, Telegram ovozi bilan keladi.",
     linkbad: "Havola eskirgan. Ilovada Profil bo'limidan \"Telegramga ulash\" tugmasini qaytadan bosing.",
-    desc: "SHERA MAKS GROUP MCHJ hisob-kitob boti. Mini appga kirib ishni boshlash uchun START tugmasini bosing."
+    desc: "{APP} boti. Mini appga kirib ishni boshlash uchun START tugmasini bosing."
   },
   ru: {
-    start: "Здравствуйте! Добро пожаловать в бот учёта SHERA MAKS GROUP MCHJ.\n\nНажмите кнопку ниже, откройте мини-приложение и начинайте работу: вносите расходы по объектам, прикрепляйте фото, смотрите состояние работ, отправляйте заявки.\n\nЕсли у вас ещё нет логина и пароля, нажмите в приложении «Регистрация» и спросите код у руководителя.",
+    start: "Здравствуйте! Добро пожаловать в бот {APP}.\n\nНажмите кнопку ниже, откройте мини-приложение и начинайте работу: вносите расходы по объектам, прикрепляйте фото, смотрите состояние работ, отправляйте заявки.\n\nЕсли у вас ещё нет логина и пароля, нажмите в приложении «Регистрация» и спросите код у руководителя.",
     more: 'Нажмите кнопку, чтобы продолжить работу.', btn: 'Открыть мини-приложение',
     linkok: "\u2705 Telegram подключён. Теперь заявки и сообщения будут приходить на телефон сюда, со звуком Telegram.",
     linkbad: "Ссылка устарела. В приложении откройте «Профиль» и нажмите «Подключить Telegram» ещё раз.",
-    desc: "Бот учёта SHERA MAKS GROUP MCHJ. Нажмите START, откройте мини-приложение и начинайте работу."
+    desc: "Бот {APP}. Нажмите START, откройте мини-приложение и начинайте работу."
   },
   en: {
-    start: "Hello! Welcome to the SHERA MAKS GROUP MCHJ accounting bot.\n\nTap the button below to open the mini app and get started: add expenses per site, attach photos, check job progress, send purchase requests.\n\nIf you do not have a login yet, tap \"Create an account\" in the app and ask your boss for the code.",
+    start: "Hello! Welcome to the {APP} bot.\n\nTap the button below to open the mini app and get started: add expenses per site, attach photos, check job progress, send purchase requests.\n\nIf you do not have a login yet, tap \"Create an account\" in the app and ask your boss for the code.",
     more: 'Tap the button to continue.', btn: 'Open mini app',
     linkok: "\u2705 Telegram connected. Requests and updates will now arrive here on your phone, with the Telegram sound.",
     linkbad: "This link has expired. In the app, open Profile and tap \"Connect Telegram\" again.",
-    desc: "SHERA MAKS GROUP MCHJ accounting bot. Tap START and open the mini app to begin."
+    desc: "{APP} bot. Tap START and open the mini app to begin."
   }
 };
+for (const l of LANGS) for (const k of Object.keys(BOT_TEXT[l])) BOT_TEXT[l][k] = String(BOT_TEXT[l][k]).split('{APP}').join(APP_NAME);
 const botLang = m => { const c = String((m.from && m.from.language_code) || '').slice(0, 2).toLowerCase(); return c === 'ru' ? 'ru' : c === 'en' ? 'en' : 'uz'; };
 
 async function tg(method, body) {
@@ -1031,7 +1103,7 @@ async function startBot() {
   BOT_USER = me.result.username || '';
   console.log('Bot topildi: @' + BOT_USER);
   await tg('deleteWebhook');
-  await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'SHERA MAKS', web_app: { url: WEBAPP } } });
+  await tg('setChatMenuButton', { menu_button: { type: 'web_app', text: APP_NAME.slice(0, 16), web_app: { url: WEBAPP } } });
   await tg('setMyDescription', { description: BOT_TEXT.uz.desc });
   for (const l of LANGS) await tg('setMyDescription', { description: BOT_TEXT[l].desc, language_code: l });
   console.log('Telegram bot ishga tushdi');
