@@ -360,6 +360,32 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 .fab:active{transform:scale(.95)}
 .objcard:active,.item:active{transform:scale(.985)}
 @media (prefers-reduced-motion:reduce){button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button{transition:none}}
+
+/* ===== Ishchilar: davomat va oylik ===== */
+.datebar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.datebar .btn{flex:none;width:48px;height:48px;padding:0;font-size:24px;line-height:1;border-radius:14px}
+.datebar .btn:disabled{opacity:.35;pointer-events:none}
+.datebar input[type=date],.mlabel{flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-weight:600;font-size:16px;text-align:center}
+.mlabel{display:flex;align-items:center;justify-content:center}
+.crewrow{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--sh1);margin-bottom:10px}
+.cname{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:var(--text);font:inherit;cursor:pointer}
+.cname b{display:block;font-size:17px;font-weight:600;line-height:1.25;word-break:break-word}
+.cname small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.cname small:empty{display:none}
+.seg3{display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--seg-off);flex:none}
+.seg3 button{width:42px;height:40px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-weight:700;font-size:17px}
+.seg3 button.on{background:var(--hi);color:#1c1c1c}
+.seg3 button.on.z{background:var(--seg-on);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.seg3 button:disabled{opacity:.28;cursor:not-allowed}
+@media (hover:hover){
+  .seg3 button:not(.on):not(:disabled):hover{background:rgba(255,196,0,.32);color:var(--text);transform:scale(1.1)}
+  .seg3 button.on:not(:disabled):hover{transform:scale(1.08)}
+  .cname:hover b{text-decoration:underline}
+}
+.payrow b{display:flex;align-items:center}
+.payrow .x{border:0;background:var(--seg-off);color:var(--text);width:26px;height:26px;border-radius:50%;margin-left:8px;font-size:17px;line-height:1;padding:0}
+.kv span{padding-right:12px}
+@media (max-width:420px){nav button{font-size:10.5px}nav button svg{width:22px;height:22px}}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
 </head>
@@ -442,6 +468,7 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
   <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 12h2M13 12h2M9 16h2M13 16h2"/></svg><span data-i18n="nav_obj"></span></button>
   <button data-tab="exp"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i18n="nav_exp"></span></button>
   <button data-tab="req"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg><span data-i18n="nav_req"></span><i class="nb hide" id="reqBadge"></i></button>
+  <button data-tab="crew" id="crewBtn"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0M2.5 17h19v3h-19zM12 9v5"/></svg><span data-i18n="nav_crew"></span></button>
   <button data-tab="team" id="teamBtn"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></svg><span data-i18n="nav_team"></span></button>
   <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span data-i18n="nav_prof"></span></button>
 </nav>
@@ -500,6 +527,22 @@ uz: {
   del_user_q: "Bu xodim o'chirilsinmi? Uning kiritgan xarajatlari qoladi.",
   nav_obj: "Obyektlar",
   nav_req: "Zayavkalar",
+  nav_crew: "Ishchilar", fab_crew: "Ishchi qo'shish",
+  cw_days: "Ishlagan kunlar", cw_d: "{d} kun", cw_phone_s: "Telefon", cw_rate_s: "Kunlik haq",
+  cw_att: "Davomat", cw_pay: "Oylik", cw_loading: "Yuklanmoqda...", cw_need_obj: "Avval Obyektlar bo'limida obyekt qo'shing.",
+  cw_none_t: "Hali ishchi yo'q", cw_none_d: "Sariq tugma bilan birinchi ishchini qo'shing.",
+  cw_summary: "Belgilangan: {n} ta ishchi, {d} kun", cw_all_came: "Hammasi to'liq keldi", cw_all_done: "Belgilandi: {n} ta", cw_else: "Boshqa obyektda: {d} kun",
+  cw_inactive: "Faol emas", cw_dprev: "Oldingi kun", cw_dnext: "Keyingi kun", cw_unit0: "Kelmadi", cw_unit05: "Yarim kun", cw_unit1: "To'liq kun",
+  cw_x_rate: "{d} kun \u00d7 {r}", cw_month_total: "Oy bo'yicha", cw_accrued: "Hisoblandi", cw_paid: "To'landi", cw_prevbal: "Oldingi qoldiq", cw_due: "To'lash kerak",
+  cw_rate: "Kunlik haq (so'm)", cw_rate_ph: "Masalan: 150 000", cw_rate_zero: "Kunlik haq yozilmagan", cw_rate_hint: "Yangi haq shu oyning boshidan qo'llanadi. Oldingi oylar o'zgarmaydi.", cw_rate_boss: "Kunlik haqni boshliq belgilaydi.",
+  cw_new: "Yangi ishchi", cw_edit: "Ishchini tahrirlash", cw_trade: "Kasbi (ixtiyoriy)", cw_trade_ph: "Masalan: g'isht teruvchi", cw_phone: "Telefon (ixtiyoriy)", cw_active: "Faol (ishlab turibdi)",
+  cw_enter_name: "Ishchi ismini yozing", cw_del_q: "Ishchini o'chirasizmi? Yozuvlari bor ishchini o'chirib bo'lmaydi, uni \"Faol emas\" qiling.",
+  cw_by_obj: "Obyektlar bo'yicha", cw_pays: "To'lovlar", cw_no_pays: "Bu oy to'lov yo'q", cw_pay_new: "To'lov berish", cw_pay_amount: "Summa", cw_pay_kind: "Turi", cw_advance: "Avans", cw_salary: "Oylik",
+  cw_pay_rest: "Qoldiq: {n}", cw_enter_amount: "Summani yozing", cw_pay_ok: "To'lov yozildi", cw_pay_del_q: "To'lovni o'chirasizmi?",
+  rep_btn: "Hisobot", rep_title: "Hisobot yuklab olish", rep_type: "Hisobot turi", rep_obj: "Obyekt hisoboti", rep_pay: "Oylik hisobi", rep_from: "Dan", rep_to: "Gacha", rep_month: "Oy",
+  rep_q_month: "Shu oy", rep_q_prev: "O'tgan oy", rep_q_all: "Hammasi", rep_xlsx: "Excel yuklab olish", rep_pdf: "PDF ochish", rep_wait: "Hisobot tayyorlanmoqda...",
+  rep_d: "Hisobotda xarajatlar, bajarilgan ishlar va ishchi haqi bo'ladi.", rep_d_pay: "Hisobotda har bir ishchining kunlari, hisoblangan haqi, to'lovlari va qoldig'i bo'ladi.",
+  months_n: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
   fab_obj: "Obyekt qo'shish",
   fab_req: "Zayavka yuborish",
   obj_new: "Yangi obyekt",
@@ -655,6 +698,22 @@ ru: {
   del_user_q: "Удалить этого сотрудника? Внесённые им расходы сохранятся.",
   nav_obj: "Объекты",
   nav_req: "Заявки",
+  nav_crew: "Рабочие", fab_crew: "Добавить рабочего",
+  cw_days: "Отработано дней", cw_d: "{d} дн.", cw_phone_s: "Телефон", cw_rate_s: "Ставка за день",
+  cw_att: "Табель", cw_pay: "Зарплата", cw_loading: "Загрузка...", cw_need_obj: "Сначала добавьте объект в разделе «Объекты».",
+  cw_none_t: "Рабочих пока нет", cw_none_d: "Добавьте первого рабочего жёлтой кнопкой.",
+  cw_summary: "Отмечено: {n} раб., {d} дн.", cw_all_came: "Все на полный день", cw_all_done: "Отмечено: {n}", cw_else: "На другом объекте: {d} дн.",
+  cw_inactive: "Неактивные", cw_dprev: "Предыдущий день", cw_dnext: "Следующий день", cw_unit0: "Не пришёл", cw_unit05: "Полдня", cw_unit1: "Полный день",
+  cw_x_rate: "{d} дн. \u00d7 {r}", cw_month_total: "За месяц", cw_accrued: "Начислено", cw_paid: "Выплачено", cw_prevbal: "Остаток с прошлых месяцев", cw_due: "К выплате",
+  cw_rate: "Ставка за день (сум)", cw_rate_ph: "Например: 150 000", cw_rate_zero: "Ставка не указана", cw_rate_hint: "Новая ставка действует с начала этого месяца. Прошлые месяцы не меняются.", cw_rate_boss: "Ставку за день устанавливает руководитель.",
+  cw_new: "Новый рабочий", cw_edit: "Изменить рабочего", cw_trade: "Специальность (необязательно)", cw_trade_ph: "Например: каменщик", cw_phone: "Телефон (необязательно)", cw_active: "Работает сейчас",
+  cw_enter_name: "Укажите имя рабочего", cw_del_q: "Удалить рабочего? Если есть записи, удалить нельзя: сделайте его неактивным.",
+  cw_by_obj: "По объектам", cw_pays: "Выплаты", cw_no_pays: "В этом месяце выплат нет", cw_pay_new: "Выплатить", cw_pay_amount: "Сумма", cw_pay_kind: "Вид", cw_advance: "Аванс", cw_salary: "Зарплата",
+  cw_pay_rest: "Остаток: {n}", cw_enter_amount: "Укажите сумму", cw_pay_ok: "Выплата записана", cw_pay_del_q: "Удалить выплату?",
+  rep_btn: "Отчёт", rep_title: "Скачать отчёт", rep_type: "Вид отчёта", rep_obj: "Отчёт по объекту", rep_pay: "Расчёт зарплаты", rep_from: "С", rep_to: "По", rep_month: "Месяц",
+  rep_q_month: "Этот месяц", rep_q_prev: "Прошлый месяц", rep_q_all: "Всё время", rep_xlsx: "Скачать Excel", rep_pdf: "Открыть PDF", rep_wait: "Готовлю отчёт...",
+  rep_d: "В отчёте: расходы, выполненные работы и оплата рабочих.", rep_d_pay: "В отчёте: дни каждого рабочего, начисленная оплата, выплаты и остаток.",
+  months_n: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
   fab_obj: "Добавить объект",
   fab_req: "Отправить заявку",
   obj_new: "Новый объект",
@@ -810,6 +869,22 @@ en: {
   del_user_q: "Delete this staff member? Expenses they entered will stay.",
   nav_obj: "Sites",
   nav_req: "Requests",
+  nav_crew: "Workers", fab_crew: "Add worker",
+  cw_days: "Days worked", cw_d: "{d} days", cw_phone_s: "Phone", cw_rate_s: "Daily rate",
+  cw_att: "Attendance", cw_pay: "Payroll", cw_loading: "Loading...", cw_need_obj: "Add a site in the Sites section first.",
+  cw_none_t: "No workers yet", cw_none_d: "Add the first worker with the yellow button.",
+  cw_summary: "Marked: {n} workers, {d} days", cw_all_came: "Everyone, full day", cw_all_done: "Marked: {n}", cw_else: "On another site: {d} days",
+  cw_inactive: "Inactive", cw_dprev: "Previous day", cw_dnext: "Next day", cw_unit0: "Absent", cw_unit05: "Half day", cw_unit1: "Full day",
+  cw_x_rate: "{d} days \u00d7 {r}", cw_month_total: "This month", cw_accrued: "Accrued", cw_paid: "Paid", cw_prevbal: "Balance carried over", cw_due: "To pay",
+  cw_rate: "Daily rate (UZS)", cw_rate_ph: "For example: 150 000", cw_rate_zero: "No daily rate set", cw_rate_hint: "The new rate applies from the start of this month. Earlier months do not change.", cw_rate_boss: "The boss sets the daily rate.",
+  cw_new: "New worker", cw_edit: "Edit worker", cw_trade: "Trade (optional)", cw_trade_ph: "For example: bricklayer", cw_phone: "Phone (optional)", cw_active: "Currently working",
+  cw_enter_name: "Enter the worker's name", cw_del_q: "Delete this worker? A worker with records cannot be deleted: mark them inactive instead.",
+  cw_by_obj: "By site", cw_pays: "Payments", cw_no_pays: "No payments this month", cw_pay_new: "Make a payment", cw_pay_amount: "Amount", cw_pay_kind: "Type", cw_advance: "Advance", cw_salary: "Salary",
+  cw_pay_rest: "Balance: {n}", cw_enter_amount: "Enter the amount", cw_pay_ok: "Payment saved", cw_pay_del_q: "Delete this payment?",
+  rep_btn: "Report", rep_title: "Download a report", rep_type: "Report type", rep_obj: "Site report", rep_pay: "Payroll", rep_from: "From", rep_to: "To", rep_month: "Month",
+  rep_q_month: "This month", rep_q_prev: "Last month", rep_q_all: "All time", rep_xlsx: "Download Excel", rep_pdf: "Open PDF", rep_wait: "Preparing the report...",
+  rep_d: "The report has expenses, completed work and labor cost.", rep_d_pay: "The report has each worker's days, accrued pay, payments and balance.",
+  months_n: ['January','February','March','April','May','June','July','August','September','October','November','December'],
   fab_obj: "Add site",
   fab_req: "New request",
   obj_new: "New site",
@@ -1017,6 +1092,7 @@ function setDb(d){ db = d; if (!db.reg_code) db.reg_code = ''; if (!db.notifs) d
 function refresh(){ return api('GET', '/api/data').then(function(d){ setDb(d); render(); }); }
 function applyMe(){
   $('#teamBtn').classList.toggle('hide', !isBoss());
+  $('#crewBtn').classList.toggle('hide', !isMgr());
   $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' \u00b7 ' + db.me.position : '') : t('welcome');
 }
 function run(p){ return p.catch(function(e){ toast(e.message); }); }
@@ -1152,21 +1228,24 @@ function updateFab(){
     else if (tab === 'exp') { show = true; label = t('fab_exp'); }
     else if (tab === 'req' && !isBoss()) { show = true; label = t('fab_req'); }
     else if (tab === 'team' && isBoss()) { show = true; label = t('fab_user'); }
+    else if (tab === 'crew' && isMgr()) { show = true; label = t('fab_crew'); }
   }
   $('#fab').classList.toggle('hide', !show);
   $('#fabText').textContent = label;
 }
 function setTab(tab){
   if (tab === 'team' && !isBoss()) tab = 'home';
+  if (tab === 'crew' && !isMgr()) tab = 'home';
   if (tab === 'home') ui.obj = null;
   ui.tab = tab;
   document.querySelectorAll('nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === tab); });
-  updateFab(); render(); window.scrollTo(0, 0);
+  if (tab === 'crew') { ui.cd = today(); ui.cm = thisMonth(); }
+  updateFab(); render(); if (tab === 'crew') loadCrew(); window.scrollTo(0, 0);
 }
 function render(){
   $('#firmName').textContent = db.firm; document.title = db.firm;
   var v = $('#view');
-  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'req' ? reqView() : ui.tab === 'team' ? teamView() : setView();
+  v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'req' ? reqView() : ui.tab === 'team' ? teamView() : ui.tab === 'crew' ? crewView() : setView();
   updateFab(); renderLangs(); loadPhotos(); updateBell();
 }
 function loadPhotos(){
@@ -1242,7 +1321,8 @@ function objView(){
   if (!none) {
     h += '<div class="acts"><button class="btn main" data-act="addExpHere">' + t('fab_exp') + '</button>' +
       (isMgr() ? '<button class="btn alt" data-act="addWorkHere">' + t('fab_work') + '</button>' : '') +
-      (!isBoss() ? '<button class="btn alt" data-act="addReqHere">' + t('fab_req') + '</button>' : '') + '</div>';
+      (!isBoss() ? '<button class="btn alt" data-act="addReqHere">' + t('fab_req') + '</button>' : '') +
+      (isBoss() ? '<button class="btn alt" data-act="repObj">' + t('rep_btn') + '</button>' : '') + '</div>';
   }
   h += '<div class="sec"><h2>' + t('last7') + '</h2></div>' + chart(exps);
   if (!none) {
@@ -1486,6 +1566,188 @@ $('#file').addEventListener('change', function(){
   compress(f, function(d){ draft.changed = true; draft.data = d; showPrev(); });
 });
 
+/* ---------- Ishchilar: davomat va oylik ---------- */
+var crew = { loaded: false, month: '', workers: [], att: [], pays: [], req: '' };
+ui.cs = 'att'; ui.cd = today(); ui.cm = today().slice(0, 7); ui.cobj = 0;
+try { ui.cobj = Number(localStorage.getItem('sm_cobj')) || 0; } catch(e) {}
+function thisMonth(){ return today().slice(0, 7); }
+function monthName(m){ return T[LANG].months_n[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4); }
+function shiftMonth(m, d){ var x = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + d, 1); return x.getFullYear() + '-' + pad(x.getMonth() + 1); }
+function shiftDay(s, d){ var p = s.split('-'); return ymd(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + d)); }
+function fu(n){ n = Number(n) || 0; return n === Math.floor(n) ? String(n) : n.toFixed(1); }
+function wantMonth(){ return ui.cs === 'pay' && isBoss() ? ui.cm : ui.cd.slice(0, 7); }
+function loadCrew(){
+  var m = wantMonth(); crew.req = m;
+  return api('GET', '/api/crew?month=' + m).then(function(r){
+    if (crew.req !== m) return;
+    crew.loaded = true; crew.month = r.month; crew.workers = r.workers; crew.att = r.att; crew.pays = r.pays || [];
+    if (ui.tab === 'crew') render();
+  }).catch(function(e){ toast(e.message); });
+}
+function crewGo(){ render(); loadCrew(); }
+function unitsAt(wid, oid, d){ var u = 0; crew.att.forEach(function(a){ if (a.worker_id === wid && a.date === d && String(a.object_id) === String(oid)) u += a.units; }); return u; }
+function unitsElse(wid, oid, d){ var u = 0; crew.att.forEach(function(a){ if (a.worker_id === wid && a.date === d && String(a.object_id) !== String(oid)) u += a.units; }); return u; }
+function saveCobj(){ try { localStorage.setItem('sm_cobj', String(ui.cobj)); } catch(e) {} }
+
+function crewView(){
+  var h = '';
+  if (isBoss()) h += '<div class="filters"><button type="button" class="chip ' + (ui.cs === 'att' ? 'on' : '') + '" data-act="crewSec" data-v="att">' + t('cw_att') + '</button>' +
+    '<button type="button" class="chip ' + (ui.cs === 'pay' ? 'on' : '') + '" data-act="crewSec" data-v="pay">' + t('cw_pay') + '</button></div>';
+  else ui.cs = 'att';
+  if (!crew.loaded || crew.month !== wantMonth()) return h + '<div class="empty"><b>' + t('cw_loading') + '</b></div>';
+  return h + (ui.cs === 'pay' && isBoss() ? crewPayView() : crewAttView());
+}
+function attRow(w, oid, d){
+  var u = unitsAt(w.id, oid, d), el = unitsElse(w.id, oid, d);
+  var segs = [[0, '\u2013', 'cw_unit0'], [0.5, '\u00bd', 'cw_unit05'], [1, '1', 'cw_unit1']].map(function(x){
+    var on = u === x[0], dis = x[0] > 0 && el + x[0] > 1.0001;
+    return '<button type="button" class="' + (on ? 'on' : '') + (x[0] === 0 ? ' z' : '') + '"' + (dis ? ' disabled' : '') + ' data-act="att" data-w="' + w.id + '" data-u="' + x[0] + '" title="' + esc(t(x[2])) + '" aria-label="' + esc(t(x[2])) + '" aria-pressed="' + on + '">' + x[1] + '</button>';
+  }).join('');
+  return '<div class="crewrow"><button type="button" class="cname" data-act="crewW" data-id="' + w.id + '"><b>' + esc(w.name) + '</b><small>' + esc(w.trade || '') +
+    (el ? (w.trade ? ' \u00b7 ' : '') + esc(t('cw_else', { d: fu(el) })) : '') + '</small></button><div class="seg3">' + segs + '</div></div>';
+}
+function crewAttView(){
+  if (!db.objects.length) return '<div class="empty"><b>' + t('obj_none_t') + '</b>' + t('cw_need_obj') + '</div>';
+  if (!ui.cobj || !find(db.objects, ui.cobj)) ui.cobj = db.objects[0].id;
+  var oid = ui.cobj, d = ui.cd, tdy = today(), minD = isBoss() ? '' : shiftDay(tdy, -15), h = '';
+  h += '<select class="sel" id="cObjSel" aria-label="' + esc(t('obj_lbl')) + '">' + objOptions(oid, false) + '</select>';
+  h += '<div class="datebar"><button type="button" class="btn alt" data-act="cDay" data-d="-1" aria-label="' + esc(t('cw_dprev')) + '"' + (minD && d <= minD ? ' disabled' : '') + '>&lsaquo;</button>' +
+    '<input type="date" id="cDate" value="' + d + '" max="' + tdy + '"' + (minD ? ' min="' + minD + '"' : '') + ' aria-label="' + esc(t('date')) + '">' +
+    '<button type="button" class="btn alt" data-act="cDay" data-d="1" aria-label="' + esc(t('cw_dnext')) + '"' + (d >= tdy ? ' disabled' : '') + '>&rsaquo;</button></div>';
+  var act = crew.workers.filter(function(w){ return w.active; }), off = crew.workers.filter(function(w){ return !w.active; });
+  if (!act.length && !off.length) return h + '<div class="empty"><b>' + t('cw_none_t') + '</b>' + t('cw_none_d') + '</div>';
+  var n = 0, days = 0;
+  act.forEach(function(w){ var u = unitsAt(w.id, oid, d); if (u) { n++; days += u; } });
+  h += '<div class="total-line"><span>' + t('cw_summary', { n: n, d: fu(days) }) + '</span>' + (act.length ? '<button type="button" class="lnk" data-act="attAll">' + t('cw_all_came') + '</button>' : '') + '</div>';
+  h += act.map(function(w){ return attRow(w, oid, d); }).join('');
+  if (off.length) h += '<div class="sec"><h2>' + t('cw_inactive') + '</h2></div><div class="list">' + off.map(function(w){
+    return '<button type="button" class="item" data-act="crewW" data-id="' + w.id + '"><div class="mid"><div class="t">' + esc(w.name) + '</div><div class="s">' + esc(w.trade || '') + '</div></div><span class="tag off">' + t('cw_inactive') + '</span></button>';
+  }).join('') + '</div>';
+  return h;
+}
+function crewPayView(){
+  var m = ui.cm, cur = esc(t('cur'));
+  var h = '<div class="datebar"><button type="button" class="btn alt" data-act="cMonth" data-d="-1" aria-label="-">&lsaquo;</button><div class="mlabel">' + esc(monthName(m)) + '</div>' +
+    '<button type="button" class="btn alt" data-act="cMonth" data-d="1" aria-label="+"' + (m >= thisMonth() ? ' disabled' : '') + '>&rsaquo;</button></div>';
+  var list = crew.workers.filter(function(w){ return w.active || w.days > 0 || w.paid > 0 || w.prev !== 0; });
+  var tot = { acc: 0, paid: 0, due: 0 };
+  list.forEach(function(w){ tot.acc += w.accrued; tot.paid += w.paid; tot.due += w.due; });
+  if (!list.length) return h + '<div class="empty"><b>' + t('cw_none_t') + '</b>' + t('cw_none_d') + '</div>';
+  h += '<div class="hero"><div class="lbl">' + t('cw_due') + '</div><div class="big">' + money(tot.due) + '<span>' + cur + '</span></div>' +
+    '<div class="lbl" style="margin-top:8px">' + t('cw_accrued') + ': <b style="color:var(--text)">' + money(tot.acc) + '</b> &middot; ' + t('cw_paid') + ': <b style="color:var(--text)">' + money(tot.paid) + '</b></div></div>';
+  h += '<div class="acts"><button type="button" class="btn alt" data-act="repPay">' + t('rep_btn') + '</button></div>';
+  h += '<div class="list" style="margin-top:12px">' + list.map(function(w){
+    return '<button type="button" class="item" data-act="crewW" data-id="' + w.id + '"><div class="mid"><div class="t">' + esc(w.name) + '</div><div class="s">' + esc(t('cw_x_rate', { d: fu(w.days), r: money(w.rate) })) +
+      (w.rate ? '' : ' <span class="tag off">' + esc(t('cw_rate_zero')) + '</span>') + (w.active ? '' : ' <span class="tag off">' + t('cw_inactive') + '</span>') + '</div></div>' +
+      '<div class="amt">' + money(w.due) + '<small>' + esc(t('cw_due')) + '</small></div></button>';
+  }).join('') + '</div>';
+  return h;
+}
+function crewDetail(w){
+  var cur = esc(t('cur')), kv = function(k, v, strong){ return '<div class="kv"><span>' + k + '</span><b' + (strong ? ' style="font-size:17px"' : '') + '>' + v + '</b></div>'; };
+  var h = '<h3>' + esc(w.name) + '</h3>';
+  h += '<p style="color:var(--muted);margin:-8px 0 8px">' + esc(monthName(crew.month)) + (w.trade ? ' &middot; ' + esc(w.trade) : '') + '</p>';
+  if (w.phone) h += kv(esc(t('cw_phone_s')), '<a class="lnk" href="tel:' + esc(w.phone) + '">' + esc(w.phone) + '</a>');
+  h += kv(esc(t('cw_rate_s')), money(w.rate) + ' ' + cur + (w.rate ? '' : ' <span class="tag off">' + esc(t('cw_rate_zero')) + '</span>'));
+  h += kv(esc(t('cw_days')), esc(fu(w.days)));
+  h += kv(t('cw_accrued'), money(w.accrued) + ' ' + cur) + kv(t('cw_prevbal'), money(w.prev) + ' ' + cur) + kv(t('cw_paid'), money(w.paid) + ' ' + cur) + kv(t('cw_due'), money(w.due) + ' ' + cur, true);
+  if (w.objs.length) h += '<div class="sec" style="margin:16px 2px 4px"><h2 style="font-size:18px">' + t('cw_by_obj') + '</h2></div>' + w.objs.map(function(o){
+    return kv(esc(objName(o.object_id)), esc(t('cw_d', { d: fu(o.days) })) + ' &middot; ' + money(o.accrued) + ' ' + cur);
+  }).join('');
+  var mine = crew.pays.filter(function(p){ return p.worker_id === w.id; });
+  h += '<div class="sec" style="margin:16px 2px 4px"><h2 style="font-size:18px">' + t('cw_pays') + '</h2></div>';
+  h += mine.length ? mine.map(function(p){
+    return '<div class="kv payrow"><span>' + fdate(p.date) + ' &middot; ' + esc(t('cw_' + p.kind)) + (p.note ? ' &middot; ' + esc(p.note) : '') + '</span><b>' + money(p.amount) +
+      ' <button type="button" class="x" data-act="payDel" data-id="' + p.id + '" aria-label="' + esc(t('del')) + '">&times;</button></b></div>';
+  }).join('') : '<p style="color:var(--muted);margin:8px 2px">' + t('cw_no_pays') + '</p>';
+  h += '<div class="btns" style="margin-top:16px"><button type="button" class="btn alt" data-act="crewEdit" data-id="' + w.id + '">' + t('edit') + '</button><button type="button" class="btn main" data-act="payForm" data-id="' + w.id + '">' + t('cw_pay_new') + '</button></div>';
+  h += '<div class="btns" style="margin-top:10px"><button type="button" class="btn alt" data-act="close">' + t('close') + '</button></div>';
+  openSheet(h);
+}
+function crewForm(w){
+  w = w || {}; var boss = isBoss();
+  openSheet('<h3>' + (w.id ? t('cw_edit') : t('cw_new')) + '</h3>' +
+    '<div class="f"><label>' + t('full_name') + '</label><input id="cwName" maxlength="80" value="' + esc(w.name) + '"></div>' +
+    '<div class="two"><div class="f"><label>' + t('cw_trade') + '</label><input id="cwTrade" maxlength="60" placeholder="' + esc(t('cw_trade_ph')) + '" value="' + esc(w.trade) + '"></div>' +
+    '<div class="f"><label>' + t('cw_phone') + '</label><input id="cwPhone" type="tel" maxlength="30" value="' + esc(w.phone) + '"></div></div>' +
+    (boss ? '<div class="f"><label>' + t('cw_rate') + '</label><input id="cwRate" inputmode="numeric" placeholder="' + esc(t('cw_rate_ph')) + '" value="' + (w.rate ? money(w.rate) : '') + '"><p class="hint" style="margin:8px 0 0">' + t('cw_rate_hint') + '</p></div>'
+          : '<p class="hint">' + t('cw_rate_boss') + '</p>') +
+    (w.id ? '<label class="chk"><input type="checkbox" id="cwActive"' + (w.active ? ' checked' : '') + '> ' + t('cw_active') + '</label>' : '') +
+    '<div class="btns">' + (w.id && boss ? '<button type="button" class="btn del" data-act="cwDel" data-id="' + w.id + '">' + t('del') + '</button>' : '<button type="button" class="btn alt" data-act="close">' + t('cancel') + '</button>') +
+    '<button type="button" class="btn main" data-act="cwSave" data-id="' + (w.id || '') + '">' + t('save') + '</button></div>');
+  if (boss) $('#cwRate').addEventListener('input', function(){ var d = this.value.replace(/\D/g, ''); this.value = d ? money(d) : ''; });
+}
+var payKind = 'advance';
+function payForm(w){
+  payKind = 'advance';
+  openSheet('<h3>' + t('cw_pay_new') + '</h3><p style="color:var(--muted);margin:-8px 0 12px">' + esc(w.name) + '</p>' +
+    '<div class="f"><label>' + t('cw_pay_kind') + '</label><div class="langs" id="payKind"><button type="button" class="on" data-act="payKind" data-v="advance">' + t('cw_advance') + '</button><button type="button" data-act="payKind" data-v="salary">' + t('cw_salary') + '</button></div></div>' +
+    '<div class="f"><label>' + t('cw_pay_amount') + '</label><input id="pAmt" inputmode="numeric" placeholder="0">' +
+    (w.due > 0 ? '<div style="margin-top:8px"><button type="button" class="chip" data-act="payRest" data-n="' + w.due + '">' + esc(t('cw_pay_rest', { n: money(w.due) })) + '</button></div>' : '') + '</div>' +
+    '<div class="f"><label>' + t('date') + '</label><input id="pDate" type="date" value="' + today() + '" max="' + today() + '"></div>' +
+    '<div class="f"><label>' + t('note_opt') + '</label><input id="pNote" maxlength="200"></div>' +
+    '<div class="btns"><button type="button" class="btn alt" data-act="close">' + t('cancel') + '</button><button type="button" class="btn main" data-act="paySave" data-id="' + w.id + '">' + t('save') + '</button></div>');
+  $('#pAmt').addEventListener('input', function(){ var d = this.value.replace(/\D/g, ''); this.value = d ? money(d) : ''; });
+}
+function cdone(msg, reopen){
+  closeSheet();
+  return loadCrew().then(function(){
+    toast(msg || t('saved')); haptic();
+    if (reopen) { var w = find(crew.workers, reopen); if (w && isBoss()) crewDetail(w); }
+  });
+}
+
+/* Hisobot (Excel / PDF) */
+var rep = { type: 'object', oid: 0, from: '', to: '', month: '' };
+function repMonths(){ var a = [], m = thisMonth(), i; for (i = 0; i < 24; i++) { a.push(m); m = shiftMonth(m, -1); } return a; }
+function repForm(type, oid){
+  rep.type = type;
+  if (oid) rep.oid = Number(oid);
+  if (!rep.oid || !find(db.objects, rep.oid)) rep.oid = db.objects.length ? db.objects[0].id : 0;
+  if (!rep.from) { rep.from = thisMonth() + '-01'; rep.to = today(); }
+  if (!rep.month) rep.month = ui.cm || thisMonth();
+  repSheet();
+}
+function repSheet(){
+  var isObj = rep.type === 'object', h = '<h3>' + t('rep_title') + '</h3>';
+  h += '<div class="f"><label>' + t('rep_type') + '</label><div class="langs"><button type="button" class="' + (isObj ? 'on' : '') + '" data-act="repType" data-v="object">' + t('rep_obj') + '</button><button type="button" class="' + (!isObj ? 'on' : '') + '" data-act="repType" data-v="payroll">' + t('rep_pay') + '</button></div></div>';
+  if (isObj) {
+    h += '<div class="f"><label>' + t('obj_lbl') + '</label><select id="rObj">' + objOptions(rep.oid, false) + '</select></div>' +
+      '<div class="two"><div class="f"><label>' + t('rep_from') + '</label><input id="rFrom" type="date" value="' + rep.from + '"></div><div class="f"><label>' + t('rep_to') + '</label><input id="rTo" type="date" value="' + rep.to + '"></div></div>' +
+      '<div class="filters" style="padding-top:0"><button type="button" class="chip" data-act="repQ" data-v="month">' + t('rep_q_month') + '</button><button type="button" class="chip" data-act="repQ" data-v="prev">' + t('rep_q_prev') + '</button><button type="button" class="chip" data-act="repQ" data-v="all">' + t('rep_q_all') + '</button></div>';
+  } else {
+    h += '<div class="f"><label>' + t('rep_month') + '</label><select id="rMonth">' + repMonths().map(function(m){ return '<option value="' + m + '"' + (m === rep.month ? ' selected' : '') + '>' + esc(monthName(m)) + '</option>'; }).join('') + '</select></div>';
+  }
+  h += '<p class="hint">' + t(isObj ? 'rep_d' : 'rep_d_pay') + '</p>';
+  h += '<div class="btns"><button type="button" class="btn alt" data-act="repGo" data-fmt="xlsx">' + t('rep_xlsx') + '</button><button type="button" class="btn main" data-act="repGo" data-fmt="pdf">' + t('rep_pdf') + '</button></div>';
+  h += '<div class="btns" style="margin-top:10px"><button type="button" class="btn alt" data-act="close">' + t('close') + '</button></div>';
+  openSheet(h);
+  var el;
+  if ((el = $('#rObj'))) el.addEventListener('change', function(){ rep.oid = Number(this.value) || 0; });
+  if ((el = $('#rFrom'))) el.addEventListener('change', function(){ rep.from = this.value; });
+  if ((el = $('#rTo'))) el.addEventListener('change', function(){ rep.to = this.value; });
+  if ((el = $('#rMonth'))) el.addEventListener('change', function(){ rep.month = this.value; });
+}
+function downloadReport(fmt){
+  var body = { type: rep.type, fmt: fmt };
+  if (rep.type === 'object') {
+    if (!rep.oid) return toast(t('pick_obj'));
+    if (!rep.from || !rep.to || rep.from > rep.to) return toast(t('err_generic'));
+    body.object_id = rep.oid; body.from = rep.from; body.to = rep.to;
+  } else body.month = rep.month;
+  var inTg = !!(tg && tg.initData && tg.openLink), w = null;
+  /* PDF yangi oynada ochiladi: oynani bosish paytida ochamiz, shunda brauzer to'sib qo'ymaydi */
+  if (!inTg && fmt === 'pdf') { try { w = window.open('', '_blank'); } catch(e) {} }
+  toast(t('rep_wait'));
+  api('POST', '/api/report/link', body).then(function(r){
+    var url = location.origin + r.url;
+    if (inTg) tg.openLink(url);
+    else if (w) w.location.href = url;
+    else window.location.href = r.url;
+    closeSheet();
+  }).catch(function(e){ try { if (w) w.close(); } catch(x) {} toast(e.message); });
+}
+
 /* ---------- Harakatlar ---------- */
 function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || t('saved')); haptic(); }); }
 function fail(e){ toast(e.message); refresh().catch(function(){}); }
@@ -1494,12 +1756,75 @@ var actions = {
   menu: function(){ Menu.toggle(); },
   snowSet: function(el){ Snow.set(el.dataset.v === '1'); },
   add: function(){
+    if (ui.tab === 'crew') return crewForm();
     if (ui.tab === 'team') return userForm();
     if (ui.tab === 'req') return reqForm();
     if (ui.tab === 'exp') return expForm(null, { object_id: ui.fobj !== 'all' && ui.fobj !== 'none' ? ui.fobj : '' });
     objForm();
   },
   close: closeSheet,
+  crewSec: function(el){ ui.cs = el.dataset.v; if (ui.cs === 'pay') ui.cm = thisMonth(); crewGo(); },
+  cDay: function(el){
+    var nd = shiftDay(ui.cd, Number(el.dataset.d)), tdy = today();
+    if (nd > tdy || (!isBoss() && nd < shiftDay(tdy, -15))) return;
+    ui.cd = nd; crewGo();
+  },
+  cMonth: function(el){ var nm = shiftMonth(ui.cm, Number(el.dataset.d)); if (nm > thisMonth()) return; ui.cm = nm; crewGo(); },
+  att: function(el){
+    var wid = Number(el.dataset.w), u = Number(el.dataset.u), oid = Number(ui.cobj), d = ui.cd;
+    api('PUT', '/api/crew/att', { worker_id: wid, object_id: oid, date: d, units: u }).then(function(){
+      crew.att = crew.att.filter(function(a){ return !(a.worker_id === wid && a.date === d && String(a.object_id) === String(oid)); });
+      if (u > 0) crew.att.push({ id: 0, worker_id: wid, object_id: oid, date: d, units: u });
+      haptic(); render();
+    }).catch(function(e){ toast(e.message); loadCrew(); });
+  },
+  attAll: function(){
+    var oid = Number(ui.cobj), d = ui.cd, p = Promise.resolve(), ok = 0;
+    var todo = crew.workers.filter(function(w){ return w.active && unitsAt(w.id, oid, d) !== 1 && unitsElse(w.id, oid, d) === 0; });
+    if (!todo.length) return;
+    todo.forEach(function(w){ p = p.then(function(){ return api('PUT', '/api/crew/att', { worker_id: w.id, object_id: oid, date: d, units: 1 }).then(function(){ ok++; }); }); });
+    p.then(function(){ toast(t('cw_all_done', { n: ok })); haptic(); }).catch(function(e){ toast(e.message); }).then(function(){ loadCrew(); });
+  },
+  crewW: function(el){ var w = find(crew.workers, el.dataset.id); if (!w) return; if (isBoss()) crewDetail(w); else crewForm(w); },
+  crewEdit: function(el){ var w = find(crew.workers, el.dataset.id); if (w) crewForm(w); },
+  cwSave: function(el){
+    var id = el.dataset.id, b = { name: $('#cwName').value.trim(), trade: $('#cwTrade').value.trim(), phone: $('#cwPhone').value.trim() };
+    if (!b.name) return toast(t('cw_enter_name'));
+    if (isBoss() && $('#cwRate')) b.rate = Number($('#cwRate').value.replace(/\D/g, '')) || 0;
+    if (id) b.active = $('#cwActive') ? $('#cwActive').checked : true;
+    run(api(id ? 'PUT' : 'POST', id ? '/api/crew/workers/' + id : '/api/crew/workers', b).then(function(){ return cdone(); }));
+  },
+  cwDel: function(el){
+    if (!confirm(t('cw_del_q'))) return;
+    run(api('DELETE', '/api/crew/workers/' + el.dataset.id).then(function(){ return cdone(t('deleted')); }));
+  },
+  payForm: function(el){ var w = find(crew.workers, el.dataset.id); if (w) payForm(w); },
+  payKind: function(el){
+    payKind = el.dataset.v;
+    document.querySelectorAll('#payKind button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === payKind); });
+  },
+  payRest: function(el){ var i = $('#pAmt'); i.value = money(el.dataset.n); },
+  paySave: function(el){
+    var wid = Number(el.dataset.id), b = { worker_id: wid, amount: Number($('#pAmt').value.replace(/\D/g, '')), kind: payKind, date: $('#pDate').value || today(), note: $('#pNote').value.trim() };
+    if (!b.amount) return toast(t('cw_enter_amount'));
+    run(api('POST', '/api/crew/pay', b).then(function(){ return cdone(t('cw_pay_ok'), wid); }));
+  },
+  payDel: function(el){
+    if (!confirm(t('cw_pay_del_q'))) return;
+    var p = find(crew.pays, el.dataset.id), wid = p ? p.worker_id : 0;
+    run(api('DELETE', '/api/crew/pay/' + el.dataset.id).then(function(){ return cdone(t('deleted'), wid); }));
+  },
+  repObj: function(){ repForm('object', ui.obj !== null && ui.obj !== 'none' ? ui.obj : 0); },
+  repPay: function(){ rep.month = ui.cm; repForm('payroll'); },
+  repType: function(el){ rep.type = el.dataset.v; repSheet(); },
+  repQ: function(el){
+    var v = el.dataset.v, cm = thisMonth(), pm = shiftMonth(cm, -1);
+    if (v === 'month') { rep.from = cm + '-01'; rep.to = today(); }
+    else if (v === 'prev') { rep.from = pm + '-01'; rep.to = shiftDay(cm + '-01', -1); }
+    else { rep.from = '2020-01-01'; rep.to = today(); }
+    repSheet();
+  },
+  repGo: function(el){ downloadReport(el.dataset.fmt); },
   pickPhoto: function(){ $('#file').click(); },
   rmPhoto: function(){ draft.changed = true; draft.data = null; showPrev(); },
   getLoc: function(){
@@ -1765,6 +2090,13 @@ document.addEventListener('click', function(ev){
 });
 document.addEventListener('change', function(ev){
   if (ev.target.id === 'fObjSel') { ui.fobj = ev.target.value; render(); }
+  if (ev.target.id === 'cObjSel') { ui.cobj = Number(ev.target.value) || 0; saveCobj(); render(); }
+  if (ev.target.id === 'cDate') {
+    var v = ev.target.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+    if (v > today()) v = today();
+    if (!isBoss() && v < shiftDay(today(), -15)) v = shiftDay(today(), -15);
+    ui.cd = v; crewGo();
+  }
 });
 document.addEventListener('input', function(ev){
   if (ev.target.id === 'q') { ui.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} }
