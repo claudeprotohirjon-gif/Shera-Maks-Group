@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%2290%2040%20460%20460%22%3E%3Crect%20x%3D%2290%22%20y%3D%2240%22%20width%3D%22460%22%20height%3D%22460%22%20rx%3D%2296%22%20fill%3D%22%23263238%22%20stroke%3D%22%23ffc400%22%20stroke-width%3D%2214%22/%3E%0A%3Cline%20x1%3D%22236%22%20y1%3D%2276%22%20x2%3D%22470%22%20y2%3D%22137%22%20stroke%3D%22%23ffc400%22%20stroke-width%3D%223%22/%3E%0A%3Cline%20x1%3D%22236%22%20y1%3D%2276%22%20x2%3D%22140%22%20y2%3D%22137%22%20stroke%3D%22%23ffc400%22%20stroke-width%3D%223%22/%3E%0A%3Crect%20x%3D%22120%22%20y%3D%22462%22%20width%3D%22410%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%23ffc400%22/%3E%0A%3Cg%20fill%3D%22%23eceff1%22%3E%0A%3Crect%20x%3D%22330%22%20y%3D%22300%22%20width%3D%2214%22%20height%3D%22162%22/%3E%3Crect%20x%3D%22400%22%20y%3D%22300%22%20width%3D%2214%22%20height%3D%22162%22/%3E%3Crect%20x%3D%22470%22%20y%3D%22300%22%20width%3D%2214%22%20height%3D%22162%22/%3E%0A%3Crect%20x%3D%22318%22%20y%3D%22380%22%20width%3D%22178%22%20height%3D%2212%22/%3E%3Crect%20x%3D%22318%22%20y%3D%22300%22%20width%3D%22178%22%20height%3D%2212%22/%3E%0A%3C/g%3E%0A%3Cg%20fill%3D%22%23ffc400%22%3E%0A%3Crect%20x%3D%22226%22%20y%3D%22130%22%20width%3D%2220%22%20height%3D%22332%22/%3E%3Cpolygon%20points%3D%22236%2C70%20212%2C132%20260%2C132%22/%3E%0A%3Crect%20x%3D%22140%22%20y%3D%22130%22%20width%3D%22330%22%20height%3D%2214%22/%3E%0A%3C/g%3E%0A%3Crect%20x%3D%22140%22%20y%3D%22144%22%20width%3D%2242%22%20height%3D%2230%22%20fill%3D%22%23b0bec5%22/%3E%0A%3Cpolyline%20points%3D%22226%2C460%20246%2C400%20226%2C340%20246%2C280%20226%2C220%20246%2C160%22%20stroke%3D%22%23263238%22%20stroke-width%3D%225%22%20fill%3D%22none%22/%3E%0A%3Cline%20x1%3D%22440%22%20y1%3D%22144%22%20x2%3D%22440%22%20y2%3D%22236%22%20stroke%3D%22%23eceff1%22%20stroke-width%3D%224%22/%3E%0A%3Crect%20x%3D%22418%22%20y%3D%22236%22%20width%3D%2244%22%20height%3D%2226%22%20rx%3D%223%22%20fill%3D%22%23c8553d%22/%3E%0A%3C/svg%3E">
-<title>Qurilish hisobi</title>
+<title>Obyekt Hisob</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -386,6 +386,13 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 .payrow .x{border:0;background:var(--seg-off);color:var(--text);width:26px;height:26px;border-radius:50%;margin-left:8px;font-size:17px;line-height:1;padding:0}
 .kv span{padding-right:12px}
 @media (max-width:420px){nav button{font-size:10.5px}nav button svg{width:22px;height:22px}}
+
+/* ===== Firmalar ===== */
+#firmName.canSw{cursor:pointer;border-radius:8px;outline-offset:3px}
+#firmName .chev{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-left:4px;opacity:.6;transition:transform .15s ease,opacity .15s ease}
+#firmName .chev.hide{display:none}
+@media (hover:hover){#firmName.canSw:hover .chev{opacity:1;transform:translateY(2px)}}
+.item.curfirm{border-color:var(--hi);box-shadow:0 0 0 1px var(--hi)}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}</script>
 </head>
@@ -413,7 +420,7 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
     <div class="langs" id="loginLangs"></div>
     <div class="langs" id="loginThemes" style="margin-top:8px"></div>
     <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
-    <h1 id="loginFirm">SHERA MAKS GROUP MCHJ</h1>
+    <h1 id="loginFirm">Obyekt Hisob</h1>
 
     <form id="loginForm" autocomplete="on">
       <p data-i18n="login_sub"></p>
@@ -447,7 +454,7 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
         <button type="button" class="bell menubtn" id="menuBtn" data-act="menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></div>
     <div class="brand">
       <svg class="lg" role="img" aria-label="Logo"><use href="#logo"/></svg>
-      <h1 id="firmName">SHERA MAKS GROUP MCHJ</h1>
+      <h1 id="firmName"><span id="firmNameT">Obyekt Hisob</span><svg class="chev hide" id="firmChev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h1>
     </div>
   </div>
 </header>
@@ -528,6 +535,7 @@ uz: {
   nav_obj: "Obyektlar",
   nav_req: "Zayavkalar",
   nav_crew: "Ishchilar", fab_crew: "Ishchi qo'shish",
+  firms_t: "Firmalar", firm_add: "Firma qo'shish", firm_new_ph: "Firma nomi", firm_cur: "Ochiq", firm_del: "Firmani o'chirish", firm_del_q: "Bu firmani o'chirasizmi? Faqat bo'sh firmani o'chirish mumkin.", firm_hint: "Obyektlar, xarajatlar, ishchilar va xodimlar har bir firmada alohida.", firm_set_hint: "Bu sozlamalar faqat tanlangan firmaga tegishli.", firm_enter: "Firma nomini yozing", firm_pick: "Firmani almashtirish",
   cw_days: "Ishlagan kunlar", cw_d: "{d} kun", cw_phone_s: "Telefon", cw_rate_s: "Kunlik haq",
   cw_att: "Davomat", cw_pay: "Oylik", cw_loading: "Yuklanmoqda...", cw_need_obj: "Avval Obyektlar bo'limida obyekt qo'shing.",
   cw_none_t: "Hali ishchi yo'q", cw_none_d: "Sariq tugma bilan birinchi ishchini qo'shing.",
@@ -539,7 +547,7 @@ uz: {
   cw_enter_name: "Ishchi ismini yozing", cw_del_q: "Ishchini o'chirasizmi? Yozuvlari bor ishchini o'chirib bo'lmaydi, uni \"Faol emas\" qiling.",
   cw_by_obj: "Obyektlar bo'yicha", cw_pays: "To'lovlar", cw_no_pays: "Bu oy to'lov yo'q", cw_pay_new: "To'lov berish", cw_pay_amount: "Summa", cw_pay_kind: "Turi", cw_advance: "Avans", cw_salary: "Oylik",
   cw_pay_rest: "Qoldiq: {n}", cw_enter_amount: "Summani yozing", cw_pay_ok: "To'lov yozildi", cw_pay_del_q: "To'lovni o'chirasizmi?",
-  rep_btn: "Hisobot", rep_title: "Hisobot yuklab olish", rep_type: "Hisobot turi", rep_obj: "Obyekt hisoboti", rep_pay: "Oylik hisobi", rep_from: "Dan", rep_to: "Gacha", rep_month: "Oy",
+  rep_btn: "Excel / PDF", rep_title: "Hisobot yuklab olish", rep_type: "Hisobot turi", rep_obj: "Obyekt hisoboti", rep_pay: "Oylik hisobi", rep_from: "Dan", rep_to: "Gacha", rep_month: "Oy",
   rep_q_month: "Shu oy", rep_q_prev: "O'tgan oy", rep_q_all: "Hammasi", rep_xlsx: "Excel yuklab olish", rep_pdf: "PDF ochish", rep_wait: "Hisobot tayyorlanmoqda...",
   rep_d: "Hisobotda xarajatlar, bajarilgan ishlar va ishchi haqi bo'ladi.", rep_d_pay: "Hisobotda har bir ishchining kunlari, hisoblangan haqi, to'lovlari va qoldig'i bo'ladi.",
   months_n: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'],
@@ -699,6 +707,7 @@ ru: {
   nav_obj: "Объекты",
   nav_req: "Заявки",
   nav_crew: "Рабочие", fab_crew: "Добавить рабочего",
+  firms_t: "Фирмы", firm_add: "Добавить фирму", firm_new_ph: "Название фирмы", firm_cur: "Открыта", firm_del: "Удалить фирму", firm_del_q: "Удалить эту фирму? Можно удалить только пустую фирму.", firm_hint: "Объекты, расходы, рабочие и сотрудники у каждой фирмы свои.", firm_set_hint: "Эти настройки относятся только к выбранной фирме.", firm_enter: "Введите название фирмы", firm_pick: "Сменить фирму",
   cw_days: "Отработано дней", cw_d: "{d} дн.", cw_phone_s: "Телефон", cw_rate_s: "Ставка за день",
   cw_att: "Табель", cw_pay: "Зарплата", cw_loading: "Загрузка...", cw_need_obj: "Сначала добавьте объект в разделе «Объекты».",
   cw_none_t: "Рабочих пока нет", cw_none_d: "Добавьте первого рабочего жёлтой кнопкой.",
@@ -710,7 +719,7 @@ ru: {
   cw_enter_name: "Укажите имя рабочего", cw_del_q: "Удалить рабочего? Если есть записи, удалить нельзя: сделайте его неактивным.",
   cw_by_obj: "По объектам", cw_pays: "Выплаты", cw_no_pays: "В этом месяце выплат нет", cw_pay_new: "Выплатить", cw_pay_amount: "Сумма", cw_pay_kind: "Вид", cw_advance: "Аванс", cw_salary: "Зарплата",
   cw_pay_rest: "Остаток: {n}", cw_enter_amount: "Укажите сумму", cw_pay_ok: "Выплата записана", cw_pay_del_q: "Удалить выплату?",
-  rep_btn: "Отчёт", rep_title: "Скачать отчёт", rep_type: "Вид отчёта", rep_obj: "Отчёт по объекту", rep_pay: "Расчёт зарплаты", rep_from: "С", rep_to: "По", rep_month: "Месяц",
+  rep_btn: "Excel / PDF", rep_title: "Скачать отчёт", rep_type: "Вид отчёта", rep_obj: "Отчёт по объекту", rep_pay: "Расчёт зарплаты", rep_from: "С", rep_to: "По", rep_month: "Месяц",
   rep_q_month: "Этот месяц", rep_q_prev: "Прошлый месяц", rep_q_all: "Всё время", rep_xlsx: "Скачать Excel", rep_pdf: "Открыть PDF", rep_wait: "Готовлю отчёт...",
   rep_d: "В отчёте: расходы, выполненные работы и оплата рабочих.", rep_d_pay: "В отчёте: дни каждого рабочего, начисленная оплата, выплаты и остаток.",
   months_n: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],
@@ -870,6 +879,7 @@ en: {
   nav_obj: "Sites",
   nav_req: "Requests",
   nav_crew: "Workers", fab_crew: "Add worker",
+  firms_t: "Firms", firm_add: "Add firm", firm_new_ph: "Firm name", firm_cur: "Open", firm_del: "Delete firm", firm_del_q: "Delete this firm? Only an empty firm can be deleted.", firm_hint: "Each firm has its own sites, expenses, workers and staff.", firm_set_hint: "These settings apply only to the selected firm.", firm_enter: "Enter the firm name", firm_pick: "Switch firm",
   cw_days: "Days worked", cw_d: "{d} days", cw_phone_s: "Phone", cw_rate_s: "Daily rate",
   cw_att: "Attendance", cw_pay: "Payroll", cw_loading: "Loading...", cw_need_obj: "Add a site in the Sites section first.",
   cw_none_t: "No workers yet", cw_none_d: "Add the first worker with the yellow button.",
@@ -881,7 +891,7 @@ en: {
   cw_enter_name: "Enter the worker's name", cw_del_q: "Delete this worker? A worker with records cannot be deleted: mark them inactive instead.",
   cw_by_obj: "By site", cw_pays: "Payments", cw_no_pays: "No payments this month", cw_pay_new: "Make a payment", cw_pay_amount: "Amount", cw_pay_kind: "Type", cw_advance: "Advance", cw_salary: "Salary",
   cw_pay_rest: "Balance: {n}", cw_enter_amount: "Enter the amount", cw_pay_ok: "Payment saved", cw_pay_del_q: "Delete this payment?",
-  rep_btn: "Report", rep_title: "Download a report", rep_type: "Report type", rep_obj: "Site report", rep_pay: "Payroll", rep_from: "From", rep_to: "To", rep_month: "Month",
+  rep_btn: "Excel / PDF", rep_title: "Download a report", rep_type: "Report type", rep_obj: "Site report", rep_pay: "Payroll", rep_from: "From", rep_to: "To", rep_month: "Month",
   rep_q_month: "This month", rep_q_prev: "Last month", rep_q_all: "All time", rep_xlsx: "Download Excel", rep_pdf: "Open PDF", rep_wait: "Preparing the report...",
   rep_d: "The report has expenses, completed work and labor cost.", rep_d_pay: "The report has each worker's days, accrued pay, payments and balance.",
   months_n: ['January','February','March','April','May','June','July','August','September','October','November','December'],
@@ -1021,9 +1031,12 @@ function t(k, p){
 
 /* ---------- Holat ---------- */
 var token = null; try { token = localStorage.getItem('sm_token'); } catch(e) {}
-function emptyDb(){ return { tg_user: '', me: null, firm: 'SHERA MAKS GROUP MCHJ', objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
+var APP = 'Obyekt Hisob';
+function emptyDb(){ return { tg_user: '', me: null, firm: '', firms: null, firm_id: 0, objects: [], orphan: null, expenses: [], works: [], requests: [], users: [], notifs: { unread: 0, items: [] }, reg_code: '', tg_bot: false }; }
 var db = emptyDb();
-var ui = { tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all' };
+var ui = { tab: 'home', obj: null, filter: 'all', q: '', fobj: 'all', rf: 'all', firm: 0 };
+try { ui.firm = Number(localStorage.getItem('sm_firm')) || 0; } catch(e) {}
+function saveFirmId(){ try { localStorage.setItem('sm_firm', String(ui.firm || 0)); } catch(e) {} }
 var phCache = {};
 var $ = function(s){ return document.querySelector(s); };
 
@@ -1071,7 +1084,7 @@ function stTag(s){ return '<span class="tag st-' + s + '">' + esc(t('st_' + s)) 
 function itemQty(o){ return o.item + (o.qty ? ' \u2014 ' + o.qty : ''); }
 
 /* ---------- Server bilan aloqa ---------- */
-function headers(json){ var h = { 'X-Lang': LANG }; if (token) h.Authorization = 'Bearer ' + token; if (json) h['Content-Type'] = 'application/json'; return h; }
+function headers(json){ var h = { 'X-Lang': LANG }; if (token) h.Authorization = 'Bearer ' + token; if (token && ui.firm) h['X-Firm'] = String(ui.firm); if (json) h['Content-Type'] = 'application/json'; return h; }
 function api(method, url, body){
   return fetch(url, { method: method, headers: headers(true), body: body ? JSON.stringify(body) : undefined })
     .then(function(r){
@@ -1088,11 +1101,19 @@ function logout(){
   $('#login').classList.remove('hide'); document.body.classList.add('locked');
   showForm('login'); applyStatic(); loadPublic();
 }
-function setDb(d){ db = d; if (!db.reg_code) db.reg_code = ''; if (!db.notifs) db.notifs = { unread: 0, items: [] }; applyMe(); }
+function setDb(d){
+  db = d; if (!db.reg_code) db.reg_code = ''; if (!db.notifs) db.notifs = { unread: 0, items: [] };
+  if (db.firm_id && db.firms) { ui.firm = db.firm_id; saveFirmId(); }
+  applyMe();
+}
 function refresh(){ return api('GET', '/api/data').then(function(d){ setDb(d); render(); }); }
 function applyMe(){
   $('#teamBtn').classList.toggle('hide', !isBoss());
   $('#crewBtn').classList.toggle('hide', !isMgr());
+  var sw = isBoss() && db.firms && db.firms.length > 0, br = $('#firmName');
+  $('#firmChev').classList.toggle('hide', !sw);
+  if (sw) { br.setAttribute('data-act', 'firms'); br.setAttribute('role', 'button'); br.setAttribute('tabindex', '0'); br.setAttribute('aria-label', t('firm_pick')); br.classList.add('canSw'); }
+  else { br.removeAttribute('data-act'); br.removeAttribute('role'); br.removeAttribute('tabindex'); br.removeAttribute('aria-label'); br.classList.remove('canSw'); }
   $('#hello').textContent = db.me ? db.me.full_name + (db.me.position ? ' \u00b7 ' + db.me.position : '') : t('welcome');
 }
 function run(p){ return p.catch(function(e){ toast(e.message); }); }
@@ -1101,7 +1122,7 @@ function setToken(tok){ token = tok; try { localStorage.setItem('sm_token', tok)
 /* ---------- Kirish va ro'yxatdan o'tish ---------- */
 function loadPublic(){
   return fetch('/api/public', { headers: headers(false) }).then(function(r){ return r.json(); }).then(function(p){
-    if (p && p.firm) $('#loginFirm').textContent = p.firm;
+    var nm = p && (p.app || p.firm); if (nm) { $('#loginFirm').textContent = nm; if (!db.me) document.title = nm; }
     $('#toReg').classList.toggle('hide', !(p && p.reg_open));
   }).catch(function(){});
 }
@@ -1204,13 +1225,13 @@ function pollNotifs(){
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollNotifs(); });
 function notifText(n){
   var d = n.data || {};
-  return t('n_' + n.type, { by: d.by || '', object: d.object || '', item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
+  return t('n_' + n.type, { by: d.by || '', object: (d.object || '') + (d.firm ? ' \u2022 ' + d.firm : ''), item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
 }
 function bellSheet(){
   var items = db.notifs.items || [];
   var h = '<h3>' + t('notifs') + '</h3>';
   h += items.length ? '<div class="list">' + items.map(function(n){
-    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
+    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-fid="' + esc((n.data && n.data.fid) || '') + '" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
       '<div class="s" style="color:var(--text);font-size:15px">' + esc(notifText(n)) + '</div>' +
       (n.data && n.data.note ? '<div class="s">&laquo;' + esc(n.data.note) + '&raquo;</div>' : '') +
       '<div class="s">' + esc(ftime(n.ts)) + '</div></div></button>';
@@ -1243,7 +1264,7 @@ function setTab(tab){
   updateFab(); render(); if (tab === 'crew') loadCrew(); window.scrollTo(0, 0);
 }
 function render(){
-  $('#firmName').textContent = db.firm; document.title = db.firm;
+  $('#firmNameT').textContent = db.firm || APP; document.title = APP;
   var v = $('#view');
   v.innerHTML = ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'req' ? reqView() : ui.tab === 'team' ? teamView() : ui.tab === 'crew' ? crewView() : setView();
   updateFab(); renderLangs(); loadPhotos(); updateBell();
@@ -1353,6 +1374,7 @@ function expView(){
     (db.orphan ? '<option value="none"' + (ui.fobj === 'none' ? ' selected' : '') + '>' + esc(t('obj_unassigned')) + '</option>' : '') + '</select>';
   h += '<input class="search" id="q" type="search" placeholder="' + esc(t('search_ph')) + '" value="' + esc(ui.q) + '">';
   h += '<div class="filters">' + filters.map(function(f){ return '<button class="chip ' + (ui.filter === f[0] ? 'on' : '') + '" data-filter="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>';
+  if (isBoss() && db.objects.length) h += '<div class="acts" style="margin:0 0 4px"><button type="button" class="btn alt" data-act="repExp">' + t('rep_btn') + '</button></div>';
   /* Obyekt tanlanmagan bo'lsa, summalar qo'shilmaydi: har bir obyekt alohida */
   h += '<div class="total-line"><span>' + t('records_n', { n: list.length }) + '</span>' + (one ? '<span>' + t('sum_total') + ': <b>' + money(total(list)) + ' ' + esc(t('cur')) + '</b></span>' : '') + '</div>';
   if (!list.length) return h + '<div class="empty"><b>' + t('nothing') + '</b>' + t('nothing_d') + '</div>';
@@ -1390,7 +1412,8 @@ function setView(){
   if (db.tg_bot) h += '<div class="box"><b>' + t('tg_title') + '</b><p>' + t(m.tg ? 'tg_on_d' : 'tg_off_d') + '</p><div class="btns">' +
     (m.tg ? '<button class="btn alt" data-act="tgTest">' + t('tg_test') + '</button>' : (inTelegram() ? '' : '<button class="btn main" data-act="tgConnect">' + t('tg_connect') + '</button>')) + '</div></div>';
   if (isBoss()) {
-    h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div></div>';
+    h += '<div class="box"><div class="f" style="margin:0"><label>' + t('firm_name') + '</label><input id="firmInput" value="' + esc(db.firm) + '" maxlength="60"></div><p class="hint" style="margin:8px 0 0">' + t('firm_set_hint') + '</p><div class="btns" style="margin-top:12px"><button class="btn alt" data-act="firms">' + t('firms_t') + '</button><button class="btn main" data-act="saveFirm">' + t('save') + '</button></div>' +
+         (db.firms && db.firms.length > 1 ? '<div class="btns" style="margin-top:10px"><button class="btn del" data-act="firmDel">' + t('firm_del') + '</button></div>' : '') + '</div>';
     h += '<div class="box"><b>' + t('reg_code') + '</b><p>' + t('code_box_d') + '</p><div class="codeline"><input id="codeInput" maxlength="30" autocomplete="off" placeholder="' + esc(t('code_ph')) + '" value="' + esc(db.reg_code) + '"><button class="btn alt" data-act="genCode">' + t('code_gen') + '</button></div>' +
          '<div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveCode">' + t('save') + '</button></div></div>';
   }
@@ -1748,6 +1771,31 @@ function downloadReport(fmt){
   }).catch(function(e){ try { if (w) w.close(); } catch(x) {} toast(e.message); });
 }
 
+/* ---------- Firmalar (boshliq: bir nechta firma) ---------- */
+function firmsSheet(){
+  if (!isBoss() || !db.firms) return;
+  var h = '<h3>' + t('firms_t') + '</h3><p class="hint" style="margin:-6px 0 12px">' + t('firm_hint') + '</p><div class="list">' + db.firms.map(function(f){
+    var cur = f.id === db.firm_id;
+    return '<button type="button" class="item' + (cur ? ' curfirm' : '') + '" data-act="firmGo" data-id="' + f.id + '"' + (cur ? ' aria-current="true"' : '') + '><div class="mid"><div class="t">' + esc(f.name) + '</div></div>' +
+      (cur ? '<span class="tag boss">' + t('firm_cur') + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+  h += '<div class="btns" style="margin-top:14px"><button type="button" class="btn alt" data-act="close">' + t('close') + '</button><button type="button" class="btn main" data-act="firmAdd">' + t('firm_add') + '</button></div>';
+  openSheet(h);
+}
+function firmAddForm(){
+  openSheet('<h3>' + t('firm_add') + '</h3><div class="f"><label>' + t('firm_name') + '</label><input id="nfName" maxlength="60" placeholder="' + esc(t('firm_new_ph')) + '"></div>' +
+    '<div class="btns"><button type="button" class="btn alt" data-act="firms">' + t('cancel') + '</button><button type="button" class="btn main" data-act="firmCreate">' + t('save') + '</button></div>');
+  setTimeout(function(){ var i = $('#nfName'); if (i) i.focus(); }, 60);
+}
+function switchFirm(id){
+  id = Number(id);
+  if (!id) return Promise.resolve();
+  closeSheet();
+  if (id === db.firm_id) return Promise.resolve();
+  ui.firm = id; saveFirmId(); phCache = {}; ui.obj = null; ui.fobj = 'all'; ui.q = ''; ui.cobj = 0; crew.loaded = false;
+  return refresh().then(function(){ if (ui.tab === 'crew') loadCrew(); window.scrollTo(0, 0); toast(db.firm); haptic(); });
+}
+
 /* ---------- Harakatlar ---------- */
 function done(msg){ closeSheet(); return refresh().then(function(){ toast(msg || t('saved')); haptic(); }); }
 function fail(e){ toast(e.message); refresh().catch(function(){}); }
@@ -1763,6 +1811,18 @@ var actions = {
     objForm();
   },
   close: closeSheet,
+  firms: firmsSheet,
+  firmGo: function(el){ run(switchFirm(el.dataset.id)); },
+  firmAdd: firmAddForm,
+  firmCreate: function(){
+    var nm = $('#nfName').value.trim(); if (!nm) return toast(t('firm_enter'));
+    run(api('POST', '/api/firms', { name: nm }).then(function(r){ return switchFirm(r.id); }));
+  },
+  firmDel: function(){
+    if (!confirm(t('firm_del_q'))) return;
+    var id = db.firm_id, other = (db.firms || []).filter(function(f){ return f.id !== id; })[0];
+    run(api('DELETE', '/api/firms/' + id).then(function(){ ui.firm = other ? other.id : 0; saveFirmId(); phCache = {}; ui.obj = null; ui.fobj = 'all'; crew.loaded = false; return refresh().then(function(){ toast(t('deleted')); }); }));
+  },
   crewSec: function(el){ ui.cs = el.dataset.v; if (ui.cs === 'pay') ui.cm = thisMonth(); crewGo(); },
   cDay: function(el){
     var nd = shiftDay(ui.cd, Number(el.dataset.d)), tdy = today();
@@ -1815,6 +1875,7 @@ var actions = {
     run(api('DELETE', '/api/crew/pay/' + el.dataset.id).then(function(){ return cdone(t('deleted'), wid); }));
   },
   repObj: function(){ repForm('object', ui.obj !== null && ui.obj !== 'none' ? ui.obj : 0); },
+  repExp: function(){ repForm('object', ui.fobj !== 'all' && ui.fobj !== 'none' ? ui.fobj : 0); },
   repPay: function(){ rep.month = ui.cm; repForm('payroll'); },
   repType: function(el){ rep.type = el.dataset.v; repSheet(); },
   repQ: function(el){
@@ -1848,7 +1909,9 @@ var actions = {
   logout: logout,
   bell: bellSheet,
   notif: function(el){
-    var rid = el.dataset.rid; closeSheet(); ui.rf = 'all'; setTab('req');
+    var rid = el.dataset.rid, fid = Number(el.dataset.fid) || 0; closeSheet(); ui.rf = 'all';
+    if (fid && isBoss() && fid !== ui.firm) { ui.firm = fid; saveFirmId(); phCache = {}; ui.obj = null; ui.fobj = 'all'; crew.loaded = false; }
+    setTab('req');
     if (rid) refresh().then(function(){ var r = find(db.requests, rid); if (r) reqDetail(r); }).catch(function(){});
   },
   openObj: function(el){ ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
@@ -2102,6 +2165,10 @@ document.addEventListener('input', function(ev){
   if (ev.target.id === 'q') { ui.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} }
 });
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', function(e){
+  var f = document.activeElement;
+  if ((e.key === 'Enter' || e.key === ' ') && f && f.id === 'firmName' && f.dataset.act) { e.preventDefault(); actions[f.dataset.act](f); }
+});
 
 /* Boshlanish */
 applyStatic();
