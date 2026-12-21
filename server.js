@@ -77,6 +77,9 @@ const M = {
   firmhas:   { uz: "Bu firmada obyekt, xarajat, ishchi yoki xodimlar bor, o'chirib bo'lmaydi", ru: 'В этой фирме есть объекты, расходы, рабочие или сотрудники, удалить её нельзя', en: 'This firm has sites, expenses, workers or staff and cannot be deleted' },
   firmlast:  { uz: "Oxirgi firmani o'chirib bo'lmaydi", ru: 'Нельзя удалить последнюю фирму', en: 'The last firm cannot be deleted' },
   payamt:    { uz: "To'lov summasi noto'g'ri", ru: 'Неверная сумма выплаты', en: 'Invalid payment amount' },
+  objhaspay: { uz: "Bu obyektda ish to'lovlari bor, o'chirib bo'lmaydi", ru: 'На объекте есть оплаты работ, удалить его нельзя', en: 'This site has job payments and cannot be deleted' },
+  wptitle:   { uz: 'Qaysi ish uchun ekanini yozing', ru: 'Укажите, за какую работу', en: 'Enter what the job was' },
+  wpwho:     { uz: 'Kimga berilganini yozing', ru: 'Укажите, кому выплачено', en: 'Enter who was paid' },
   objhascrew:{ uz: "Bu obyektda ishchilar davomati bor, o'chirib bo'lmaydi", ru: 'На объекте есть записи табеля, удалить его нельзя', en: 'This site has attendance records and cannot be deleted' },
   repbad:    { uz: "Hisobot parametrlari noto'g'ri", ru: 'Неверные параметры отчёта', en: 'Invalid report settings' },
   repnolib:  { uz: "Hisobot moduli o'rnatilmagan. Serverni yangi package.json bilan qayta ishga tushiring", ru: 'Модуль отчётов не установлен. Перезапустите сервер с новым package.json', en: 'The report module is not installed. Restart the server with the new package.json' },
@@ -179,7 +182,7 @@ const RL = {
     objRep: 'Obyekt hisoboti', payRep: 'Ishchilar oylik hisobi', period: 'Davr', made: 'Tuzilgan sana', object: 'Obyekt',
     summary: 'Xulosa', exps: 'Xarajatlar', works: 'Bajarilgan ishlar', crew: 'Ishchilar', date: 'Sana', name: 'Nomi', qty: 'Miqdor',
     shop: 'Qayerdan olingan', by: 'Kiritgan', sum: "Summa, so'm", work: 'Ish', pct: 'Bajarildi', note: 'Izoh',
-    expTotal: 'Xarajatlar jami', crewTotal: 'Ishchi haqi (hisoblangan)', objTotal: "Shu obyekt bo'yicha jami", progress: 'Umumiy bajarilish',
+    wp: "Ish to'lovlari", who: 'Kimga', wpTotal: "Ish to'lovlari jami", expTotal: 'Xarajatlar jami', crewTotal: 'Ishchi haqi (hisoblangan)', objTotal: "Shu obyekt bo'yicha jami", progress: 'Umumiy bajarilish',
     worker: 'Ishchi', trade: 'Kasbi', days: 'Kun', accrued: 'Hisoblandi', rate: 'Kunlik haq', paid: "To'landi", prev: 'Oldingi qoldiq',
     due: "To'lash kerak", total: 'Jami', att: 'Davomat', byObj: "Obyektlar bo'yicha kunlar", pays: "To'lovlar", kind: 'Turi',
     advance: 'Avans', salary: 'Oylik', none: "Ma'lumot yo'q", page: 'bet', daysTotal: 'Jami kun', months: ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr']
@@ -188,7 +191,7 @@ const RL = {
     objRep: 'Отчёт по объекту', payRep: 'Расчёт зарплаты рабочих', period: 'Период', made: 'Дата составления', object: 'Объект',
     summary: 'Итоги', exps: 'Расходы', works: 'Выполненные работы', crew: 'Рабочие', date: 'Дата', name: 'Название', qty: 'Количество',
     shop: 'Где куплено', by: 'Внёс', sum: 'Сумма, сум', work: 'Работа', pct: 'Выполнено', note: 'Примечание',
-    expTotal: 'Всего расходов', crewTotal: 'Оплата рабочих (начислено)', objTotal: 'Итого по этому объекту', progress: 'Общее выполнение',
+    wp: 'Оплата работ', who: 'Кому', wpTotal: 'Оплата работ, итого', expTotal: 'Всего расходов', crewTotal: 'Оплата рабочих (начислено)', objTotal: 'Итого по этому объекту', progress: 'Общее выполнение',
     worker: 'Рабочий', trade: 'Специальность', days: 'Дней', accrued: 'Начислено', rate: 'Ставка за день', paid: 'Выплачено', prev: 'Остаток с прошлых месяцев',
     due: 'К выплате', total: 'Итого', att: 'Табель', byObj: 'Дни по объектам', pays: 'Выплаты', kind: 'Вид',
     advance: 'Аванс', salary: 'Зарплата', none: 'Нет данных', page: 'стр.', daysTotal: 'Всего дней', months: ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь']
@@ -197,7 +200,7 @@ const RL = {
     objRep: 'Site report', payRep: 'Workers payroll', period: 'Period', made: 'Created on', object: 'Site',
     summary: 'Summary', exps: 'Expenses', works: 'Completed work', crew: 'Workers', date: 'Date', name: 'Item', qty: 'Quantity',
     shop: 'Bought at', by: 'Entered by', sum: 'Amount, UZS', work: 'Job', pct: 'Done', note: 'Note',
-    expTotal: 'Total expenses', crewTotal: 'Labor cost (accrued)', objTotal: 'Total for this site', progress: 'Overall progress',
+    wp: 'Job payments', who: 'Paid to', wpTotal: 'Job payments total', expTotal: 'Total expenses', crewTotal: 'Labor cost (accrued)', objTotal: 'Total for this site', progress: 'Overall progress',
     worker: 'Worker', trade: 'Trade', days: 'Days', accrued: 'Accrued', rate: 'Daily rate', paid: 'Paid', prev: 'Balance carried over',
     due: 'To pay', total: 'Total', att: 'Attendance', byObj: 'Days by site', pays: 'Payments', kind: 'Type',
     advance: 'Advance', salary: 'Salary', none: 'No data', page: 'p.', daysTotal: 'Total days', months: ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -222,10 +225,12 @@ async function repObjectData(p, L, fid) {
   ca.forEach(r => { const o = byW[r.worker_id] || (byW[r.worker_id] = { days: 0, sum: 0 }); o.days += num(r.u); o.sum += num(r.u) * num(r.rate); });
   const crew = Object.keys(byW).map(id => { const w = cw.find(x => String(x.id) === id) || {}; return { name: w.name || '?', trade: w.trade || '', days: byW[id].days, sum: rnd(byW[id].sum) }; })
     .sort((a, b) => a.name.localeCompare(b.name));
+  const wps = (await q("SELECT title, who, amount, to_char(date,'YYYY-MM-DD') AS date, note FROM work_pay WHERE object_id=$1 AND date >= $2 AND date <= $3 ORDER BY date, id", [ob.id, p.from, p.to]))
+    .map(x => ({ date: x.date, title: x.title, who: x.who, note: x.note || '', sum: num(x.amount) }));
   const pct = works.length ? Math.round(works.reduce((a, w) => a + num(w.pct), 0) / works.length) : 0;
-  const expTotal = exps.reduce((a, e) => a + e.sum, 0), crewTotal = crew.reduce((a, c) => a + c.sum, 0);
+  const expTotal = exps.reduce((a, e) => a + e.sum, 0), crewTotal = crew.reduce((a, c) => a + c.sum, 0), wpTotal = wps.reduce((a, x) => a + x.sum, 0);
   return { kind: 'object', title: L.objRep, sub: ob.name + '  |  ' + L.period + ': ' + fmtD(p.from) + ' \u2013 ' + fmtD(p.to),
-    object: ob, from: p.from, to: p.to, works: works.map(w => ({ name: w.name, pct: num(w.pct), note: w.note || '' })), pct, exps, expTotal, crew, crewTotal,
+    object: ob, from: p.from, to: p.to, works: works.map(w => ({ name: w.name, pct: num(w.pct), note: w.note || '' })), pct, exps, expTotal, crew, crewTotal, wps, wpTotal,
     crewDays: crew.reduce((a, c) => a + c.days, 0), file: 'hisobot-obyekt-' + p.from + '_' + p.to };
 }
 async function repPayrollData(month, L, fid) {
@@ -264,8 +269,8 @@ async function buildXlsx(d, L, firm) {
   if (d.kind === 'object') {
     const ws = sheet(L.summary, [{ h: '', w: 34 }, { h: '', w: 26, right: true }], [
       [L.object, d.object.name], [L.period, fmtD(d.from) + ' \u2013 ' + fmtD(d.to)], [L.progress, d.pct + '%']]);
-    [[L.expTotal, d.expTotal], [L.crewTotal, d.crewTotal], [L.objTotal, d.expTotal + d.crewTotal]].forEach((r, i) => {
-      const row = ws.addRow(r); row.getCell(2).numFmt = M; row.getCell(2).alignment = { horizontal: 'right' }; if (i === 2) row.eachCell(c => { c.font = { bold: true }; c.border = { top: { style: 'thin' } }; });
+    [[L.expTotal, d.expTotal], [L.crewTotal, d.crewTotal], [L.wpTotal, d.wpTotal], [L.objTotal, d.expTotal + d.crewTotal + d.wpTotal]].forEach((r, i) => {
+      const row = ws.addRow(r); row.getCell(2).numFmt = M; row.getCell(2).alignment = { horizontal: 'right' }; if (i === 3) row.eachCell(c => { c.font = { bold: true }; c.border = { top: { style: 'thin' } }; });
     });
     ws.getRow(5).hidden = true;
     sheet(L.exps, [{ h: L.date, w: 12 }, { h: L.name, w: 34 }, { h: L.qty, w: 14 }, { h: L.shop, w: 26 }, { h: L.by, w: 22 }, { h: L.sum, w: 16, fmt: M, right: true }],
@@ -273,6 +278,8 @@ async function buildXlsx(d, L, firm) {
     sheet(L.works, [{ h: L.work, w: 36 }, { h: L.pct, w: 12, right: true }, { h: L.note, w: 44 }], d.works.map(w => [w.name, w.pct + '%', w.note]));
     sheet(L.crew, [{ h: L.worker, w: 30 }, { h: L.trade, w: 22 }, { h: L.days, w: 10, right: true }, { h: L.accrued, w: 18, fmt: M, right: true }],
       d.crew.map(c => [c.name, c.trade, c.days, c.sum]), [L.total, '', d.crewDays, d.crewTotal]);
+    sheet(L.wp, [{ h: L.date, w: 12 }, { h: L.work, w: 32 }, { h: L.who, w: 26 }, { h: L.note, w: 30 }, { h: L.sum, w: 16, fmt: M, right: true }],
+      d.wps.map(x => [fmtD(x.date), x.title, x.who, x.note, x.sum]), ['', L.total, '', '', d.wpTotal]);
   } else {
     sheet(L.payRep, [{ h: L.worker, w: 28 }, { h: L.trade, w: 20 }, { h: L.rate, w: 14, fmt: M, right: true }, { h: L.days, w: 9, right: true }, { h: L.accrued, w: 15, fmt: M, right: true },
       { h: L.prev, w: 16, fmt: M, right: true }, { h: L.paid, w: 15, fmt: M, right: true }, { h: L.due, w: 16, fmt: M, right: true }],
@@ -331,7 +338,7 @@ function buildPdf(d, L, firm) {
     if (d.kind === 'object') {
       h2(L.summary);
       kv(L.object, d.object.name); kv(L.period, fmtD(d.from) + ' \u2013 ' + fmtD(d.to)); kv(L.progress, d.pct + '%');
-      kv(L.expTotal, fmtN(d.expTotal)); kv(L.crewTotal, fmtN(d.crewTotal)); kv(L.objTotal, fmtN(d.expTotal + d.crewTotal), true);
+      kv(L.expTotal, fmtN(d.expTotal)); kv(L.crewTotal, fmtN(d.crewTotal)); kv(L.wpTotal, fmtN(d.wpTotal)); kv(L.objTotal, fmtN(d.expTotal + d.crewTotal + d.wpTotal), true);
       h2(L.works);
       table([{ h: L.work, w: 4 }, { h: L.pct, w: 1.3, a: 'right' }, { h: L.note, w: 4 }], d.works.map(w => [w.name, w.pct + '%', w.note]));
       h2(L.exps + ' (' + d.exps.length + ')');
@@ -340,6 +347,9 @@ function buildPdf(d, L, firm) {
       h2(L.crew);
       table([{ h: L.worker, w: 4 }, { h: L.trade, w: 3 }, { h: L.days, w: 1.2, a: 'right' }, { h: L.accrued, w: 2.4, a: 'right' }],
         d.crew.map(c => [c.name, c.trade, fmtU(c.days), fmtN(c.sum)]), d.crew.length ? [L.total, '', fmtU(d.crewDays), fmtN(d.crewTotal)] : null);
+      h2(L.wp + ' (' + d.wps.length + ')');
+      table([{ h: L.date, w: 2 }, { h: L.work, w: 3.4 }, { h: L.who, w: 3 }, { h: L.note, w: 2.8 }, { h: L.sum, w: 2.4, a: 'right' }],
+        d.wps.map(x => [fmtD(x.date), x.title, x.who, x.note, fmtN(x.sum)]), d.wps.length ? ['', L.total, '', '', fmtN(d.wpTotal)] : null);
     } else {
       h2(L.payRep);
       table([{ h: L.worker, w: 3.6 }, { h: L.rate, w: 1.7, a: 'right' }, { h: L.days, w: 1, a: 'right' }, { h: L.accrued, w: 2, a: 'right' }, { h: L.prev, w: 2, a: 'right' }, { h: L.paid, w: 2, a: 'right' }, { h: L.due, w: 2.1, a: 'right' }],
@@ -482,6 +492,15 @@ async function init() {
       id SERIAL PRIMARY KEY, name TEXT NOT NULL, reg_code TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ DEFAULT now());
   `);
   for (const t of ['users', 'objects', 'expenses', 'works', 'crew']) await pool.query('ALTER TABLE ' + t + ' ADD COLUMN IF NOT EXISTS firm_id INT REFERENCES firms(id)');
+  /* Ish to'lovlari: obyekt ichida, qaysi ish uchun kimga qancha pul berilgani */
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS work_pay(
+      id SERIAL PRIMARY KEY, object_id INT NOT NULL REFERENCES objects(id), work_id INT REFERENCES works(id) ON DELETE SET NULL,
+      firm_id INT REFERENCES firms(id), title TEXT NOT NULL, who TEXT NOT NULL, amount BIGINT NOT NULL, date DATE NOT NULL, note TEXT DEFAULT '',
+      by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS work_pay_obj_idx ON work_pay(object_id)').catch(() => {});
+  await pool.query('CREATE INDEX IF NOT EXISTS work_pay_firm_idx ON work_pay(firm_id)').catch(() => {});
   await pool.query("DELETE FROM tg_codes WHERE created_at < now() - interval '1 day'");
   await pool.query("DELETE FROM notifications WHERE created_at < now() - interval '60 days'");
   // Ro'yxatdan o'tish faqat boshliq bergan kod bilan. Birinchi marta tasodifiy 6 xonali kod beriladi; boshliq Profilda o'zgartiradi (bo'sh = yopiq)
@@ -678,6 +697,9 @@ app.get('/api/data', wrap(async (req, res) => {
   const out = { me: pub(me), app: APP_NAME, firm: req.firm.name, firm_id: req.fid, objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
     expenses: ex.rows, works: w.rows, requests: rq.rows, users: [], notifs: await notifList(me.id), tg_bot: !!BOT, tg_user: BOT_USER };
   if (me.role === 'boss') {
+    const wa = await pool.query('SELECT object_id, SUM(amount)::float8 AS s, COUNT(*)::int AS n FROM work_pay WHERE firm_id=$1 GROUP BY object_id', [fid]);
+    out.objects.forEach(o => { const a = wa.rows.find(x => Number(x.object_id) === o.id); o.wp_sum = a ? a.s : 0; o.wp_n = a ? a.n : 0; });
+    out.work_pays = (await pool.query("SELECT id, object_id, work_id, title, who, amount::float8 AS amount, to_char(date,'YYYY-MM-DD') AS date, note, extract(epoch from created_at)*1000 AS ts FROM work_pay WHERE firm_id=$1 ORDER BY date DESC, id DESC LIMIT 5000", [fid])).rows;
     out.users = (await pool.query("SELECT id,login,full_name,position,role,active FROM users WHERE firm_id=$1 OR role='boss' ORDER BY id", [fid])).rows.map(pub);
     out.reg_code = req.firm.reg_code || '';
     out.firms = (await pool.query('SELECT id,name FROM firms ORDER BY id')).rows;
@@ -763,6 +785,8 @@ app.delete('/api/objects/:id', need('boss'), wrap(async (req, res) => {
   if (c.rows[0].n > 0) return bad(req, res, 'objhasexp');
   const ca = await pool.query('SELECT count(*)::int AS n FROM crew_att WHERE object_id=$1', [id]);
   if (ca.rows[0].n > 0) return bad(req, res, 'objhascrew');
+  const cp = await pool.query('SELECT count(*)::int AS n FROM work_pay WHERE object_id=$1', [id]);
+  if (cp.rows[0].n > 0) return bad(req, res, 'objhaspay');
   await pool.query('DELETE FROM objects WHERE id=$1', [id]); res.json({ ok: true });
 }));
 
@@ -998,6 +1022,39 @@ app.delete('/api/crew/pay/:id', need('boss'), wrap(async (req, res) => {
   const pp = (await pool.query('SELECT p.id FROM crew_pay p JOIN crew c ON c.id=p.worker_id WHERE p.id=$1 AND c.firm_id=$2', [pid, req.fid])).rows[0];
   if (!pp) return fail(req, res, 404, 'notfound');
   await pool.query('DELETE FROM crew_pay WHERE id=$1', [pid]); res.json({ ok: true });
+}));
+
+/* Ish to'lovlari: obyekt ichida, qaysi ish uchun kimga qancha berilgani. Faqat boshliq */
+async function wpBody(b, fid) {
+  b = b || {};
+  const title = str(b.title, 80), who = str(b.who, 80), amount = Math.round(Number(b.amount)), date = str(b.date, 10) || todayUTC();
+  if (!title) return { err: 'wptitle' };
+  if (!who) return { err: 'wpwho' };
+  if (!(amount > 0) || amount > 1e12) return { err: 'payamt' };
+  if (!validDate(date) || date > addDays(todayUTC(), 1)) return { err: 'expdate' };
+  const ob = await objExists(b.object_id, fid); if (!ob) return { err: 'objreq' };
+  let wid = null;
+  if (b.work_id) { const w = (await pool.query('SELECT id FROM works WHERE id=$1 AND object_id=$2 AND firm_id=$3', [Number(b.work_id) || 0, ob.id, fid])).rows[0]; if (w) wid = w.id; }
+  return { title, who, amount, date, note: str(b.note, 200), oid: ob.id, wid };
+}
+app.post('/api/workpay', need('boss'), wrap(async (req, res) => {
+  const b = await wpBody(req.body, req.fid); if (b.err) return bad(req, res, b.err);
+  const r = await pool.query('INSERT INTO work_pay(object_id,work_id,firm_id,title,who,amount,date,note,by_user) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id',
+    [b.oid, b.wid, req.fid, b.title, b.who, b.amount, b.date, b.note, req.user.id]);
+  res.json({ id: r.rows[0].id });
+}));
+app.put('/api/workpay/:id', need('boss'), wrap(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  if (!(await pool.query('SELECT id FROM work_pay WHERE id=$1 AND firm_id=$2', [id, req.fid])).rows[0]) return fail(req, res, 404, 'notfound');
+  const b = await wpBody(req.body, req.fid); if (b.err) return bad(req, res, b.err);
+  await pool.query('UPDATE work_pay SET object_id=$1,work_id=$2,title=$3,who=$4,amount=$5,date=$6,note=$7 WHERE id=$8 AND firm_id=$9',
+    [b.oid, b.wid, b.title, b.who, b.amount, b.date, b.note, id, req.fid]);
+  res.json({ ok: true });
+}));
+app.delete('/api/workpay/:id', need('boss'), wrap(async (req, res) => {
+  const id = Number(req.params.id) || 0;
+  if (!(await pool.query('SELECT id FROM work_pay WHERE id=$1 AND firm_id=$2', [id, req.fid])).rows[0]) return fail(req, res, 404, 'notfound');
+  await pool.query('DELETE FROM work_pay WHERE id=$1', [id]); res.json({ ok: true });
 }));
 
 /* Hisobot: tekshiradi va 10 daqiqalik yuklab olish havolasini beradi */
