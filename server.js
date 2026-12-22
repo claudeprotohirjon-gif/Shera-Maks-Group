@@ -14,10 +14,10 @@ try {
 
 const PORT = process.env.PORT || 3000;
 /* Ilova nomi. Eski o'rnatishda muhitga "Obyekt Hisob" yozilgan bo'lishi mumkin: uni yangi nom bilan almashtiramiz */
-const APP_NAMES_DEF = { uz: 'Poydevor', ru: 'Фундамент' };
+const APP_NAMES_DEF = { uz: 'Stroygram', ru: 'Стройграм' };
 const APP_NAME_ENV = String(process.env.APP_NAME || '').trim().slice(0, 40);
 /* Muhitga boshqa nom yozilgan bo'lsa (masalan, boshqa firma uchun), u har ikki tilda ham shu nom bo'ladi */
-const APP_CUSTOM = !!APP_NAME_ENV && !['Obyekt Hisob', 'Poydevor', 'Фундамент'].includes(APP_NAME_ENV);
+const APP_CUSTOM = !!APP_NAME_ENV && !['Obyekt Hisob', 'Poydevor', 'Фундамент', 'Stroygram', 'Стройграм'].includes(APP_NAME_ENV);
 const APP_NAMES = APP_CUSTOM ? { uz: APP_NAME_ENV, ru: APP_NAME_ENV } : APP_NAMES_DEF;
 const APP_NAME = APP_NAMES.uz;
 const SECRET = process.env.SECRET || crypto.randomBytes(32).toString('hex');
