@@ -14,9 +14,12 @@ try {
 
 const PORT = process.env.PORT || 3000;
 /* Ilova nomi. Eski o'rnatishda muhitga "Obyekt Hisob" yozilgan bo'lishi mumkin: uni yangi nom bilan almashtiramiz */
-const APP_NAME_DEF = 'Poydevor';
+const APP_NAMES_DEF = { uz: 'Poydevor', ru: 'Фундамент' };
 const APP_NAME_ENV = String(process.env.APP_NAME || '').trim().slice(0, 40);
-const APP_NAME = APP_NAME_ENV && APP_NAME_ENV !== 'Obyekt Hisob' ? APP_NAME_ENV : APP_NAME_DEF;
+/* Muhitga boshqa nom yozilgan bo'lsa (masalan, boshqa firma uchun), u har ikki tilda ham shu nom bo'ladi */
+const APP_CUSTOM = !!APP_NAME_ENV && !['Obyekt Hisob', 'Poydevor', 'Фундамент'].includes(APP_NAME_ENV);
+const APP_NAMES = APP_CUSTOM ? { uz: APP_NAME_ENV, ru: APP_NAME_ENV } : APP_NAMES_DEF;
+const APP_NAME = APP_NAMES.uz;
 const SECRET = process.env.SECRET || crypto.randomBytes(32).toString('hex');
 const DB_URL = process.env.DATABASE_URL;
 if (!process.env.SECRET) console.warn("DIQQAT: SECRET o'zgaruvchisi yo'q. Har qayta ishga tushganda hamma qaytadan kiradi.");
@@ -42,7 +45,9 @@ const M = {
   photo:     { uz: "Rasm noto'g'ri yoki juda katta", ru: 'Фото неверное или слишком большое', en: 'Photo is invalid or too large' },
   workname:  { uz: 'Ish nomini yozing', ru: 'Укажите название работы', en: 'Enter the job name' },
   workpct:   { uz: "Foiz 0 dan 100 gacha bo'lsin", ru: 'Процент должен быть от 0 до 100', en: 'Percent must be from 0 to 100' },
-  login:     { uz: "Login 3-40 belgi: lotin harflari, raqam, nuqta yoki pastki chiziq", ru: 'Логин 3-40 символов: латинские буквы, цифры, точка или нижнее подчёркивание', en: 'Login: 3-40 characters, Latin letters, digits, dot or underscore' },
+  login:     { uz: "Login 3-40 belgi: faqat lotin yoki faqat kirill harflari, raqam, nuqta yoki pastki chiziq", ru: 'Логин 3-40 символов: только латиница или только кириллица, цифры, точка или нижнее подчёркивание', en: 'Login: 3-40 characters, only Latin or only Cyrillic letters, digits, dot or underscore' },
+  objnot:    { uz: 'Boshliq sizni bu obyektga biriktirmagan', ru: 'Руководитель не прикрепил вас к этому объекту', en: 'You are not assigned to this object' },
+  regprof:   { uz: 'Kasbingizni yozing', ru: 'Укажите вашу профессию', en: 'Enter your profession' },
   fullname:  { uz: 'Ism familiyani yozing', ru: 'Введите имя и фамилию', en: 'Enter full name' },
   passlen:   { uz: "Parol kamida 6 belgi bo'lsin", ru: 'Пароль не короче 6 символов', en: 'Password must be at least 6 characters' },
   role:      { uz: 'Darajani tanlang', ru: 'Выберите уровень доступа', en: 'Choose an access level' },
@@ -61,7 +66,7 @@ const M = {
   reqitem:   { uz: 'Nima kerakligini yozing', ru: 'Укажите, что нужно', en: 'Enter what is needed' },
   reqpart:   { uz: "Obyektning qayeri uchun ekanini yozing", ru: 'Укажите, для какой части объекта', en: 'Enter which part of the site' },
   requse:    { uz: 'Nimaga ishlatilishini yozing', ru: 'Укажите, для чего это нужно', en: 'Enter what it will be used for' },
-  regrole:   { uz: 'Prorab yoki brigadirni tanlang', ru: 'Выберите: прораб или бригадир', en: 'Choose foreman or crew lead' },
+  regrole:   { uz: 'Prorab, brigadir yoki boshqa kasbni tanlang', ru: 'Выберите: прораб, бригадир или другая профессия', en: 'Choose foreman, crew lead or other' },
   buyer:     { uz: 'Sotib oluvchini tanlang', ru: 'Выберите, кто будет покупать', en: 'Choose who will buy it' },
   buygoods:  { uz: "Olingan narsaning rasmini qo'shing", ru: 'Добавьте фото купленного товара', en: 'Add a photo of the item' },
   buyrcpt:   { uz: "Chek rasmini qo'shing yoki «Chek berilmadi»ni belgilang", ru: 'Добавьте фото чека или отметьте «Чек не выдали»', en: 'Add a receipt photo or tick "No receipt"' },
@@ -127,9 +132,12 @@ const safeEq = (a, b) => crypto.timingSafeEqual(
 
 /* ---------- Yordamchilar ---------- */
 const ROLES = ['boss', 'foreman', 'worker'];
-const LOGIN_RE = /^[a-z0-9._-]{3,40}$/;
+/* Login: faqat lotin yoki faqat kirill harflari (aralash emas, chunki lotin "a" bilan kirill "а" bir xil ko'rinib adashtiradi), raqam, nuqta, chiziq */
+const LOGIN_RE = /^[\p{Script=Latin}\p{Script=Cyrillic}0-9._-]{3,40}$/u;
+const normLogin = v => String(v == null ? '' : v).trim().normalize('NFKC').toLowerCase().slice(0, 40);
+const loginOk = l => LOGIN_RE.test(l) && !(/\p{Script=Latin}/u.test(l) && /\p{Script=Cyrillic}/u.test(l));
 let BOT_USER = '';
-const pub = u => ({ id: u.id, login: u.login, full_name: u.full_name, position: u.position, role: u.role, active: u.active, tg: !!u.tg_id });
+const pub = u => ({ id: u.id, login: u.login, full_name: u.full_name, position: u.position, profession: u.profession || '', role: u.role, active: u.active, tg: !!u.tg_id });
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => { console.error(e); fail(req, res, 500, 'server'); });
 const need = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : fail(req, res, 403, 'forbidden');
@@ -475,6 +483,7 @@ async function init() {
   await pool.query('ALTER TABLE expenses ADD COLUMN IF NOT EXISTS object_id INT REFERENCES objects(id) ON DELETE SET NULL');
   await pool.query('ALTER TABLE works ADD COLUMN IF NOT EXISTS object_id INT REFERENCES objects(id) ON DELETE CASCADE');
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz'");
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS profession TEXT DEFAULT ''");
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS tg_id BIGINT');
   await pool.query("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS shop TEXT DEFAULT ''");
   await pool.query("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS address TEXT DEFAULT ''");
@@ -524,6 +533,8 @@ async function init() {
       firm_id INT REFERENCES firms(id), title TEXT NOT NULL, who TEXT NOT NULL, amount BIGINT NOT NULL, date DATE NOT NULL, note TEXT DEFAULT '',
       by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
   `);
+  /* Prorab/brigadir qaysi obyektlarda ishlashini boshliq biriktiradi */
+  await pool.query('CREATE TABLE IF NOT EXISTS user_objects(user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, object_id INT NOT NULL REFERENCES objects(id) ON DELETE CASCADE, PRIMARY KEY(user_id, object_id))');
   await pool.query('CREATE INDEX IF NOT EXISTS work_pay_obj_idx ON work_pay(object_id)').catch(() => {});
   await pool.query('CREATE INDEX IF NOT EXISTS work_pay_firm_idx ON work_pay(firm_id)').catch(() => {});
   /* Pod-obyekt (obyektning qayeri), obyekt joylashuvi, xaridor, chek va tovar rasmi alohida */
@@ -562,7 +573,7 @@ async function init() {
   for (const t of ['expenses', 'works', 'objects', 'crew', 'users']) await pool.query('CREATE INDEX IF NOT EXISTS ' + t + '_firm_idx ON ' + t + '(firm_id)').catch(() => {});
 
   const n = await pool.query('SELECT count(*)::int AS n FROM users');
-  const l = str(process.env.BOSS_LOGIN, 40).toLowerCase(), p = process.env.BOSS_PASSWORD;
+  const l = normLogin(process.env.BOSS_LOGIN), p = process.env.BOSS_PASSWORD;
   const okEnv = l && p && p.length >= 6;
   if (n.rows[0].n === 0) {
     if (okEnv) {
@@ -584,6 +595,15 @@ async function init() {
 const app = express();
 app.set('trust proxy', true);
 app.use(express.json({ limit: '3mb' }));
+/* Manifest: ilova nomi tilga qarab (?lang=ru). Telefon bosh ekraniga qo'yilganda shu nom chiqadi */
+app.get('/manifest.webmanifest', (req, res, next) => {
+  try {
+    const m = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'public', 'manifest.webmanifest'), 'utf8'));
+    const lg = LANGS.includes(String(req.query.lang)) ? String(req.query.lang) : 'uz';
+    m.name = APP_NAMES[lg]; m.short_name = APP_NAMES[lg].slice(0, 12); m.lang = lg;
+    res.set('Cache-Control', 'no-cache').type('application/manifest+json').send(JSON.stringify(m));
+  } catch (e) { next(); }
+});
 app.use('/.well-known', express.static(path.join(__dirname, 'public', '.well-known'), { dotfiles: 'allow' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -591,7 +611,7 @@ app.post('/api/login', wrap(async (req, res) => {
   const ip = clientIp(req);
   if (limited(ip)) return fail(req, res, 429, 'toomany');
   const b = req.body || {};
-  const r = await pool.query('SELECT * FROM users WHERE login=$1 AND active', [str(b.login, 40).toLowerCase()]);
+  const r = await pool.query('SELECT * FROM users WHERE login=$1 AND active', [normLogin(b.login)]);
   const u = r.rows[0];
   if (!u || !checkPass(String(b.password || '').slice(0, 200), u.pass_hash)) { strike(ip); return fail(req, res, 401, 'badlogin'); }
   res.json({ token: sign(u.id), user: pub(u) });
@@ -601,7 +621,7 @@ app.post('/api/login', wrap(async (req, res) => {
 app.get('/api/public', wrap(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const n = (await pool.query("SELECT count(*)::int AS n FROM firms WHERE reg_code<>''")).rows[0].n;
-  res.json({ app: APP_NAME, firm: APP_NAME, reg_open: n > 0 });
+  res.json({ app: APP_NAME, app_custom: APP_CUSTOM, firm: APP_NAME, reg_open: n > 0 });
 }));
 
 // Xodim o'zi ro'yxatdan o'tadi: login va parolni o'zi tanlaydi, boshliq bergan kodni kiritadi va o'zini prorab yoki brigadir deb tanlaydi.
@@ -617,19 +637,24 @@ app.post('/api/register', wrap(async (req, res) => {
   let firmId = 0;
   for (const c of codes) if (safeEq(given, c.reg_code.toLowerCase())) firmId = c.id;
   if (!firmId) { strike(ip); return bad(req, res, 'regcode'); }
-  const login = str(b.login, 40).toLowerCase(), name = str(b.full_name, 80), pass = String(b.password || '');
-  const role = b.role === 'foreman' ? 'foreman' : b.role === 'worker' ? 'worker' : '';
+  const login = normLogin(b.login), name = str(b.full_name, 80), pass = String(b.password || '');
+  const role = b.role === 'foreman' ? 'foreman' : (b.role === 'worker' || b.role === 'other') ? 'worker' : '';
   if (!role) return bad(req, res, 'regrole');
-  if (!LOGIN_RE.test(login)) return bad(req, res, 'login');
+  /* "Boshqa": o'z kasbini o'zi yozadi (usta, haydovchi, omborchi...). Huquqi brigadirniki bilan bir xil: faqat zayavka yuboradi */
+  const prof = b.role === 'other' ? str(b.profession, 40) : '';
+  if (b.role === 'other' && !prof) return bad(req, res, 'regprof');
+  if (!loginOk(login)) return bad(req, res, 'login');
   if (!name) return bad(req, res, 'fullname');
   if (pass.length < 6 || pass.length > 100) return bad(req, res, 'passlen');
   let u;
   try {
-    const r = await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role,firm_id) VALUES($1,$2,$3,'',$4,$5) RETURNING *",
-      [login, hashPass(pass), name, role, firmId]);
+    const r = await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role,firm_id,profession) VALUES($1,$2,$3,'',$4,$5,$6) RETURNING *",
+      [login, hashPass(pass), name, role, firmId, prof]);
     u = r.rows[0];
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
   regs.get(ip).n++;
+  const nf = (await pool.query('SELECT id,name FROM firms WHERE id=$1', [firmId])).rows[0];
+  await notify(await bossIds(), 'user_new', { uid: u.id, fid: firmId, firm: await firmTag(nf), by: name });
   res.json({ token: sign(u.id), user: pub(u) });
 }));
 
@@ -686,6 +711,14 @@ const NT = {
     uz: d => `\u{1F6D2} Sizga topshiriq: sotib olib bering\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}` + (d.from ? `\n\u{1F3EA} Qayerdan: ${d.from}` : '') + (d.use ? `\n\u{1F4AC} ${d.use}` : ''),
     ru: d => `\u{1F6D2} Вам поручение: купите\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}` + (d.from ? `\n\u{1F3EA} Где: ${d.from}` : '') + (d.use ? `\n\u{1F4AC} ${d.use}` : '')
   },
+  user_new: {
+    uz: d => `\u{1F464} Yangi xodim: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + `\nQaysi obyektda ishlashini belgilang`,
+    ru: d => `\u{1F464} Новый сотрудник: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + `\nУкажите, на каком объекте он работает`
+  },
+  obj_assign: {
+    uz: d => `\u{1F3D7} Siz obyektga biriktirildingiz: ${d.object}`,
+    ru: d => `\u{1F3D7} Вас прикрепили к объекту: ${d.object}`
+  },
   req_approved: {
     uz: d => `\u2705 Direktor olishga ruxsat berdi\n${d.object}: ${iq(d)}` + (d.note ? `\n${d.note}` : ''),
     ru: d => `\u2705 Директор разрешил купить\n${d.object}: ${iq(d)}` + (d.note ? `\n${d.note}` : '')
@@ -718,12 +751,23 @@ async function tgPush(uids, type, data) {
 }
 const bossIds = async (except) => (await pool.query("SELECT id FROM users WHERE role='boss' AND active")).rows.map(r => r.id).filter(id => id !== except);
 async function notifList(me) {
-  const uid = me.id, f = me.role === 'boss' ? '' : " AND type='req_assign'";
+  const uid = me.id, f = me.role === 'boss' ? '' : " AND type IN ('req_assign','obj_assign')";
   const r = await pool.query('SELECT id,type,data,seen,extract(epoch from created_at)*1000 AS ts FROM notifications WHERE user_id=$1' + f + ' ORDER BY id DESC LIMIT 40', [uid]);
   const c = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id=$1 AND NOT seen' + f, [uid]);
   return { unread: c.rows[0].n, items: r.rows.map(x => { let d = {}; try { d = JSON.parse(x.data); } catch (e) {} return { id: x.id, type: x.type, data: d, seen: x.seen, ts: Number(x.ts) }; }) };
 }
 
+const userObjs = async (uid, fid) => (await pool.query('SELECT x.object_id FROM user_objects x JOIN objects o ON o.id=x.object_id WHERE x.user_id=$1 AND o.firm_id=$2', [uid, fid])).rows.map(r => r.object_id);
+/* Boshliq biriktiradi. Faqat o'sha firmaning obyektlari; yangi qo'shilgani haqida xodimga xabar boradi */
+async function setUserObjs(uid, fid, ids, by) {
+  const want = [...new Set((Array.isArray(ids) ? ids : []).slice(0, 300).map(Number).filter(Number.isInteger))];
+  const list = (await pool.query('SELECT id,name FROM objects WHERE firm_id=$1', [fid])).rows.filter(o => want.includes(o.id));
+  const had = await userObjs(uid, fid);
+  await pool.query('DELETE FROM user_objects WHERE user_id=$1', [uid]);
+  for (const o of list) await pool.query('INSERT INTO user_objects(user_id,object_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, o.id]);
+  const add = list.filter(o => !had.includes(o.id));
+  if (add.length) await notify([uid], 'obj_assign', { object: add.map(o => o.name).join(', '), by });
+}
 app.get('/api/data', wrap(async (req, res) => {
   const me = req.user, boss = isMgr(me), L = langHdr(req);
   if (L && L !== me.lang) await pool.query('UPDATE users SET lang=$1 WHERE id=$2', [L, me.id]);
@@ -739,8 +783,9 @@ app.get('/api/data', wrap(async (req, res) => {
     /* Prorab va brigadir: faqat obyekt nomlari, o'zi yuborgan zayavkalar va unga topshirilgan xaridlar. Summa va holat yo'q */
     const mineReq = await q(REQ_SQL_OWN + ' WHERE o.firm_id=$1 AND r.user_id=$2 ORDER BY r.id DESC LIMIT 200', [fid, me.id]);
     const tasks = await q(REQ_SQL_TASK + " WHERE o.firm_id=$1 AND r.buyer_id=$2 AND r.status='approved' ORDER BY r.id DESC LIMIT 100", [fid, me.id]);
-    return res.json({ me: pub(me), app: APP_NAME, firm: req.firm.name, firm_id: req.fid,
-      objects: ob.map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), orphan: null,
+    const my = await userObjs(me.id, fid);
+    return res.json({ me: pub(me), app: APP_NAME, app_custom: APP_CUSTOM, firm: req.firm.name, firm_id: req.fid,
+      objects: ob.filter(o => my.includes(o.id)).map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), orphan: null,
       expenses: [], works: [], requests: mineReq, tasks, users: [], notifs: await notifList(me), tg_bot: !!BOT, tg_user: BOT_USER });
   }
   const ex = await pool.query(EXP_SQL + ' WHERE e.firm_id=$1 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [fid]);
@@ -752,12 +797,15 @@ app.get('/api/data', wrap(async (req, res) => {
   const objects = ob.map(o => { const pp = partsOf(o); return Object.assign({ id: o.id, name: o.name, note: o.note, address: o.address || '', lat: o.lat == null ? null : Number(o.lat), lng: o.lng == null ? null : Number(o.lng), parts: pp.all, parts_def: pp.defs }, sum(o.id), jobs(o.id),
     { req_pending: rq.rows.filter(r => r.object_id === o.id && r.status === 'pending').length }); });
   const orphan = Object.assign(sum(null), jobs(null));
-  const out = { me: pub(me), app: APP_NAME, firm: req.firm.name, firm_id: req.fid, objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
+  const out = { me: pub(me), app: APP_NAME, app_custom: APP_CUSTOM, firm: req.firm.name, firm_id: req.fid, objects, orphan: (orphan.exp_n || orphan.works_n) ? orphan : null,
     expenses: ex.rows, works: w.rows, requests: rq.rows, users: [], notifs: await notifList(me), tg_bot: !!BOT, tg_user: BOT_USER };
   const wa = await pool.query('SELECT object_id, SUM(amount)::float8 AS s, COUNT(*)::int AS n FROM work_pay WHERE firm_id=$1 GROUP BY object_id', [fid]);
   out.objects.forEach(o => { const a = wa.rows.find(x => Number(x.object_id) === o.id); o.wp_sum = a ? a.s : 0; o.wp_n = a ? a.n : 0; });
   out.work_pays = (await pool.query("SELECT id, object_id, work_id, title, who, amount::float8 AS amount, to_char(date,'YYYY-MM-DD') AS date, note, extract(epoch from created_at)*1000 AS ts FROM work_pay WHERE firm_id=$1 ORDER BY date DESC, id DESC LIMIT 5000", [fid])).rows;
-  out.users = (await pool.query("SELECT id,login,full_name,position,role,active FROM users WHERE firm_id=$1 OR role='boss' ORDER BY id", [fid])).rows.map(pub);
+  out.users = (await pool.query("SELECT id,login,full_name,position,profession,role,active FROM users WHERE firm_id=$1 OR role='boss' ORDER BY id", [fid])).rows.map(pub);
+  const uo = (await pool.query('SELECT user_id, object_id FROM user_objects')).rows;
+  out.users.forEach(u => { u.objs = uo.filter(x => x.user_id === u.id).map(x => x.object_id); u.firm_id = u.role === 'boss' ? null : fid; });
+  out.all_objects = (await pool.query('SELECT id,name,firm_id FROM objects ORDER BY id DESC')).rows;
   out.reg_code = req.firm.reg_code || '';
   out.firms = (await pool.query('SELECT id,name FROM firms ORDER BY id')).rows;
   res.json(out);
@@ -956,6 +1004,7 @@ app.post('/api/requests', need('foreman', 'worker'), wrap(async (req, res) => {
   const b = req.body || {}, item = str(b.item, 100), qty = str(b.qty, 30), note = str(b.note, 300), part = str(b.part, 60);
   if (!item) return bad(req, res, 'reqitem');
   const ob = await objExists(b.object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
+  if (!(await userObjs(req.user.id, req.fid)).includes(ob.id)) return fail(req, res, 403, 'objnot');
   if (!part) return bad(req, res, 'reqpart');
   if (!note) return bad(req, res, 'requse');
   const r = await pool.query('INSERT INTO requests(object_id,part,item,qty,note,user_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id', [ob.id, part, item, qty, note, req.user.id]);
@@ -1006,15 +1055,20 @@ app.put('/api/me', wrap(async (req, res) => {
 
 /* Xodimlar: faqat boshliq. Boshliq har qanday firmaning xodimini va boshqa boshliqlarni boshqaradi, boshqa firmaning prorabi/xodimiga tegmaydi */
 const userInScope = async (id, fid) => (await pool.query("SELECT id,role,firm_id FROM users WHERE id=$1 AND (firm_id=$2 OR role='boss')", [id, fid])).rows[0];
+const pickFirm = async (want, def) => { const w = Number(want) || 0; return w && (await pool.query('SELECT id FROM firms WHERE id=$1', [w])).rows[0] ? w : def; };
 app.post('/api/users', need('boss'), wrap(async (req, res) => {
-  const b = req.body || {}, login = str(b.login, 40).toLowerCase(), name = str(b.full_name, 80), pass = String(b.password || '');
-  if (!LOGIN_RE.test(login)) return bad(req, res, 'login');
+  const b = req.body || {}, login = normLogin(b.login), name = str(b.full_name, 80), pass = String(b.password || '');
+  if (!loginOk(login)) return bad(req, res, 'login');
   if (!name) return bad(req, res, 'fullname');
   if (pass.length < 6 || pass.length > 100) return bad(req, res, 'passlen');
   if (!ROLES.includes(b.role)) return bad(req, res, 'role');
+  const prof = b.role === 'worker' ? str(b.profession, 40) : '';
+  const ufid = b.role === 'boss' ? null : await pickFirm(b.firm_id, req.fid);
+  let nu;
   try {
-    await pool.query('INSERT INTO users(login,pass_hash,full_name,position,role,firm_id) VALUES($1,$2,$3,$4,$5,$6)', [login, hashPass(pass), name, str(b.position, 60), b.role, b.role === 'boss' ? null : req.fid]);
+    nu = (await pool.query('INSERT INTO users(login,pass_hash,full_name,position,role,firm_id,profession) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [login, hashPass(pass), name, str(b.position, 60), b.role, ufid, prof])).rows[0];
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
+  if (nu && b.role !== 'boss') await setUserObjs(nu.id, ufid, b.objs, req.user.full_name);
   res.json({ ok: true });
 }));
 app.put('/api/users/:id', need('boss'), wrap(async (req, res) => {
@@ -1026,8 +1080,11 @@ app.put('/api/users/:id', need('boss'), wrap(async (req, res) => {
   if (b.password && (String(b.password).length < 6 || String(b.password).length > 100)) return bad(req, res, 'passlen');
   const tu = await userInScope(id, req.fid);
   if (!tu) return fail(req, res, 404, 'notfound');
-  const ufid = b.role === 'boss' ? null : (tu.firm_id || req.fid);
-  await pool.query('UPDATE users SET full_name=$1,position=$2,role=$3,active=$4,firm_id=$6 WHERE id=$5', [name, str(b.position, 60), b.role, active, id, ufid]);
+  const ufid = b.role === 'boss' ? null : await pickFirm(b.firm_id, tu.firm_id || req.fid);
+  await pool.query('UPDATE users SET full_name=$1,position=$2,role=$3,active=$4,firm_id=$6,profession=$7 WHERE id=$5', [name, str(b.position, 60), b.role, active, id, ufid, b.role === 'worker' ? str(b.profession, 40) : '']);
+  if (b.role === 'boss') await pool.query('DELETE FROM user_objects WHERE user_id=$1', [id]);
+  else if (Array.isArray(b.objs)) await setUserObjs(id, ufid, b.objs, req.user.full_name);
+  else if (ufid !== tu.firm_id) await setUserObjs(id, ufid, [], req.user.full_name);
   if (b.password) await pool.query('UPDATE users SET pass_hash=$1 WHERE id=$2', [hashPass(String(b.password)), id]);
   res.json({ ok: true });
 }));
@@ -1231,7 +1288,7 @@ const BOT_TEXT = {
     desc: "{APP} bot. Tap START and open the mini app to begin."
   }
 };
-for (const l of LANGS) for (const k of Object.keys(BOT_TEXT[l])) BOT_TEXT[l][k] = String(BOT_TEXT[l][k]).split('{APP}').join(APP_NAME);
+for (const l of LANGS) for (const k of Object.keys(BOT_TEXT[l])) BOT_TEXT[l][k] = String(BOT_TEXT[l][k]).split('{APP}').join(APP_NAMES[l]);
 const botLang = m => { const c = String((m.from && m.from.language_code) || '').slice(0, 2).toLowerCase(); return c === 'ru' ? 'ru' : 'uz'; };
 
 async function tg(method, body) {
