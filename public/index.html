@@ -402,7 +402,6 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 .login .box{overflow:visible}
 .langdd{position:relative;display:flex;justify-content:flex-end;margin-bottom:2px}
 .ddbtn{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 10px 6px 11px;border-radius:12px;background:var(--seg-off);color:var(--text);border:0;font-size:13px;font-weight:700;letter-spacing:.3px;cursor:pointer}
-.ddbtn .globe{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ddbtn .ddchev{width:15px;height:15px;flex:none;fill:none;stroke:var(--muted);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .langdd.open .ddbtn .ddchev{transform:rotate(180deg)}
 .flag{width:22px;height:15px;flex:none;border-radius:3px;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
@@ -415,6 +414,8 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 #regRoles button{flex:1 1 0}
 .item.task{box-shadow:inset 4px 0 0 var(--hi)}
 .item.task .tag{white-space:nowrap}
+#uObjs label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--text)}
+#uObjs .chk input{flex:none;margin:0}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th!=='auto')document.documentElement.setAttribute('data-theme',th==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
 </head>
@@ -456,6 +457,7 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
       <p data-i18n="reg_sub"></p>
       <div class="f"><label for="rName" data-i18n="full_name"></label><input id="rName" maxlength="80" autocomplete="name" required></div>
       <div class="f"><label data-i18n="reg_role"></label><div class="langs" id="regRoles" role="group"></div></div>
+      <div class="f hide" id="rProfBox"><label for="rProf" data-i18n="reg_prof"></label><input id="rProf" maxlength="40" autocomplete="off" data-i18n-ph="reg_prof_ph"></div>
       <div class="f" id="rCodeBox"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph" required></div>
       <div class="f"><label for="rLogin" data-i18n="login_new"></label><input id="rLogin" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
       <div class="f"><label for="rPass" data-i18n="pass_new"></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required></div>
@@ -523,7 +525,7 @@ uz: {
   days: ['Yak','Du','Se','Chor','Pay','Ju','Sha'],
   welcome: "Xush kelibsiz", login_sub: "Hisob-kitob tizimiga kirish", login: "Login", password: "Parol", btn_login: "Kirish",
   reg_link: "Ro'yxatdan o'tish", reg_sub: "Login va parolni o'zingiz tanlang", full_name: "Ism familiya",
-  position_opt: "Lavozimingiz (ixtiyoriy)", reg_code: "Ro'yxatdan o'tish kodi",   login_new: "Login o'ylab toping (lotin harflari, raqam)", pass_new: "Parol o'ylab toping (kamida 6 belgi)", pass_repeat: "Parolni takrorlang",
+  position_opt: "Lavozimingiz (ixtiyoriy)", reg_code: "Ro'yxatdan o'tish kodi",   login_new: "Login o'ylab toping (lotin yoki kirill harflari, raqam)", pass_new: "Parol o'ylab toping (kamida 6 belgi)", pass_repeat: "Parolni takrorlang",
   pass_show: "Parolni ko'rsatish", btn_register: "Ro'yxatdan o'tish", back_login: "Kirish sahifasiga qaytish", pass_mismatch: "Parollar bir xil emas",
   need_login: "Login yozing",
   nav_home: "Bosh sahifa", nav_exp: "Xarajatlar", nav_work: "Ishlar", nav_team: "Xodimlar", nav_prof: "Profil",
@@ -550,7 +552,7 @@ uz: {
   work_new: "Yangi ish", work_edit: "Ishni yangilash", work_name: "Ish nomi", work_name_ph: "Masalan: Poydevor quyish",
   work_note_ph: "Nima qilindi, nima qoldi...", work_done: "Qancha bajarildi", enter_work: "Ish nomini yozing", del_work_q: "Bu ish o'chirilsinmi?",
   user_new: "Yangi xodim", user_edit: "Xodimni tahrirlash", user_pos: "Lavozimi (masalan: usta, haydovchi, omborchi)",
-  user_role: "Kirish darajasi", user_login: "Login (lotin harflari, raqam)", user_pass_new: "Parol (kamida 6 belgi)",
+  user_role: "Kirish darajasi", user_login: "Login (lotin yoki kirill harflari, raqam)", user_pass_new: "Parol (kamida 6 belgi)",
   user_pass_edit: "Yangi parol (o'zgartirmasangiz bo'sh qoldiring)", user_active: "Kirishi mumkin", enter_name: "Ism familiyani yozing",
   del_user_q: "Bu xodim o'chirilsinmi? Uning kiritgan xarajatlari qoladi.",
   nav_obj: "Obyektlar",
@@ -689,8 +691,13 @@ uz: {
   net_err: "Internet yo'q yoki server javob bermayapti", err_generic: "Xatolik yuz berdi",
   lang_aria: "Tilni tanlash",
   boss_name: "Boshliq",
+  app_name: "Poydevor",
+  my_objs: "Siz ishlaydigan obyekt", no_objs_t: "Sizga hali obyekt biriktirilmagan", no_objs_d: "Boshliq sizni obyektga biriktirsa, xabar keladi va zayavka yubora olasiz.",
+  u_firm: "Firma", u_objs: "Qaysi obyektda ishlaydi", u_no_objs: "Obyekt biriktirilmagan", u_firm_empty: "Bu firmada hali obyekt yo'q",
+  n_user_new: "Yangi xodim: {by}. Qaysi obyektda ishlashini belgilang", n_obj_assign: "Siz obyektga biriktirildingiz: {object}",
+  role_other: "Boshqa", reg_prof: "Kasbingiz", reg_prof_ph: "Masalan: usta, haydovchi", reg_prof_need: "Kasbingizni yozing",
   reg_role: "Siz kimsiz?",
-  reg_role_pick: "Prorab yoki brigadirni tanlang",
+  reg_role_pick: "Kim ekaningizni tanlang",
   st_tasks: "Sotib olish topshiriqlari",
   st_sent: "Yuborgan zayavkalarim",
   st_none_t: "Hali zayavka yubormagansiz",
@@ -755,7 +762,7 @@ ru: {
   days: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],
   welcome: "Добро пожаловать", login_sub: "Вход в систему учёта", login: "Логин", password: "Пароль", btn_login: "Войти",
   reg_link: "Регистрация", reg_sub: "Придумайте себе логин и пароль", full_name: "Имя и фамилия",
-  position_opt: "Ваша должность (необязательно)", reg_code: "Код регистрации",   login_new: "Придумайте логин (латинские буквы, цифры)", pass_new: "Придумайте пароль (не короче 6 символов)", pass_repeat: "Повторите пароль",
+  position_opt: "Ваша должность (необязательно)", reg_code: "Код регистрации",   login_new: "Придумайте логин (латиница или кириллица, цифры)", pass_new: "Придумайте пароль (не короче 6 символов)", pass_repeat: "Повторите пароль",
   pass_show: "Показать пароль", btn_register: "Зарегистрироваться", back_login: "Назад ко входу", pass_mismatch: "Пароли не совпадают",
   need_login: "Введите логин",
   nav_home: "Главная", nav_exp: "Расходы", nav_work: "Работы", nav_team: "Сотрудники", nav_prof: "Профиль",
@@ -782,7 +789,7 @@ ru: {
   work_new: "Новая работа", work_edit: "Обновление работы", work_name: "Название работы", work_name_ph: "Например: Заливка фундамента",
   work_note_ph: "Что сделано, что осталось...", work_done: "Сколько выполнено", enter_work: "Укажите название работы", del_work_q: "Удалить эту работу?",
   user_new: "Новый сотрудник", user_edit: "Редактирование сотрудника", user_pos: "Должность (например: мастер, водитель, кладовщик)",
-  user_role: "Уровень доступа", user_login: "Логин (латинские буквы, цифры)", user_pass_new: "Пароль (не короче 6 символов)",
+  user_role: "Уровень доступа", user_login: "Логин (латиница или кириллица, цифры)", user_pass_new: "Пароль (не короче 6 символов)",
   user_pass_edit: "Новый пароль (оставьте пустым, если не меняете)", user_active: "Может входить", enter_name: "Введите имя и фамилию",
   del_user_q: "Удалить этого сотрудника? Внесённые им расходы сохранятся.",
   nav_obj: "Объекты",
@@ -921,8 +928,13 @@ ru: {
   net_err: "Нет интернета или сервер не отвечает", err_generic: "Произошла ошибка",
   lang_aria: "Выбор языка",
   boss_name: "Руководитель",
+  app_name: "Фундамент",
+  my_objs: "Ваш объект", no_objs_t: "Вам ещё не назначен объект", no_objs_d: "Когда руководитель прикрепит вас к объекту, придёт уведомление и вы сможете отправлять заявки.",
+  u_firm: "Фирма", u_objs: "На каком объекте работает", u_no_objs: "Объект не назначен", u_firm_empty: "В этой фирме пока нет объектов",
+  n_user_new: "Новый сотрудник: {by}. Укажите, на каком объекте он работает", n_obj_assign: "Вас прикрепили к объекту: {object}",
+  role_other: "Другое", reg_prof: "Ваша профессия", reg_prof_ph: "Например: мастер, водитель", reg_prof_need: "Укажите вашу профессию",
   reg_role: "Кто вы?",
-  reg_role_pick: "Выберите: прораб или бригадир",
+  reg_role_pick: "Выберите, кто вы",
   st_tasks: "Задания на покупку",
   st_sent: "Мои заявки",
   st_none_t: "Вы ещё не отправляли заявок",
@@ -1035,6 +1047,15 @@ function isStaff(){ return !!db.me && db.me.role !== 'boss'; }
 function dispName(n){ return n === 'Boshliq' ? t('boss_name') : n; }
 function find(list, id){ return list.filter(function(x){ return String(x.id) === String(id); })[0]; }
 function roleName(r){ return t('role_' + r); }
+/* "Boshqa" deb ro'yxatdan o'tgan xodimning o'zi yozgan kasbi, aks holda rol nomi */
+function roleOf(u){ return u && u.role === 'worker' && u.profession ? u.profession : roleName(u ? u.role : 'worker'); }
+/* Ilova nomi tilga qarab (boshqa nom muhitda qo'yilgan bo'lsa, o'sha) */
+var appCfg = { custom: false, name: '' };
+function appName(){ return appCfg.custom && appCfg.name ? appCfg.name : t('app_name'); }
+function applyTitle(){
+  var n = appName(), el = $('#loginFirm'); if (el) el.textContent = n; document.title = n;
+  var mf = document.querySelector('link[rel=manifest]'); if (mf) mf.setAttribute('href', '/manifest.webmanifest?lang=' + LANG);
+}
 
 /* Obyekt bo'yicha saralash: har bir obyektning summasi alohida hisoblanadi, umumiy summa ko'rsatilmaydi */
 function sameObj(v, oid){ return oid === 'none' ? v == null : String(v) === String(oid); }
@@ -1088,7 +1109,7 @@ function applyMe(){
   $('#firmChev').classList.toggle('hide', !sw);
   if (sw) { br.setAttribute('data-act', 'firms'); br.setAttribute('role', 'button'); br.setAttribute('tabindex', '0'); br.setAttribute('aria-label', t('firm_pick')); br.classList.add('canSw'); }
   else { br.removeAttribute('data-act'); br.removeAttribute('role'); br.removeAttribute('tabindex'); br.removeAttribute('aria-label'); br.classList.remove('canSw'); }
-  var nm = db.me ? dispName(db.me.full_name) : '', rn = db.me ? roleName(db.me.role) : '';
+  var nm = db.me ? dispName(db.me.full_name) : '', rn = db.me ? roleOf(db.me) : '';
   $('#hello').textContent = db.me ? (nm === rn ? nm : nm + ' \u00b7 ' + rn) : t('welcome');
 }
 function run(p){ return p.catch(function(e){ toast(e.message); }); }
@@ -1097,7 +1118,7 @@ function setToken(tok){ token = tok; try { localStorage.setItem('sm_token', tok)
 /* ---------- Kirish va ro'yxatdan o'tish ---------- */
 function loadPublic(){
   return fetch('/api/public', { headers: headers(false) }).then(function(r){ return r.json(); }).then(function(p){
-    var nm = p && (p.app || p.firm); if (nm) { $('#loginFirm').textContent = nm; if (!db.me) document.title = nm; }
+    if (p) { appCfg.custom = !!p.app_custom; appCfg.name = p.app || ''; applyTitle(); }
     $('#toReg').classList.toggle('hide', !(p && p.reg_open));
   }).catch(function(){});
 }
@@ -1109,8 +1130,13 @@ function showForm(w){
 var regRole = '';
 function renderRegRoles(){
   var el = $('#regRoles'); if (!el) return;
-  el.innerHTML = ['foreman', 'worker'].map(function(r){ return '<button type="button" data-role="' + r + '" class="' + (regRole === r ? 'on' : '') + '" aria-pressed="' + (regRole === r) + '">' + esc(roleName(r)) + '</button>'; }).join('');
+  var pb = $('#rProfBox'); if (pb) pb.classList.toggle('hide', regRole !== 'other');
+  el.innerHTML = ['foreman', 'worker', 'other'].map(function(r){ return '<button type="button" data-role="' + r + '" class="' + (regRole === r ? 'on' : '') + '" aria-pressed="' + (regRole === r) + '">' + esc(roleName(r)) + '</button>'; }).join('');
 }
+document.addEventListener('change', function(ev){
+  if (ev.target && ev.target.id === 'uRole') { var pb = $('#uProfBox'); if (pb) pb.classList.toggle('hide', ev.target.value !== 'other'); $('#uWork').classList.toggle('hide', ev.target.value === 'boss'); }
+  if (ev.target && ev.target.id === 'uFirm') $('#uObjs').innerHTML = userObjList(ev.target.value, []);
+});
 $('#toReg').addEventListener('click', function(){ showForm('reg'); renderRegRoles(); });
 $('#toLogin').addEventListener('click', function(){ showForm('login'); });
 $('#rShow').addEventListener('change', function(){
@@ -1126,9 +1152,10 @@ $('#regForm').addEventListener('submit', function(ev){
   ev.preventDefault(); $('#rErr').textContent = '';
   var p1 = $('#rPass').value;
   if (!regRole) { $('#rErr').textContent = t('reg_role_pick'); return; }
+  if (regRole === 'other' && !$('#rProf').value.trim()) { $('#rErr').textContent = t('reg_prof_need'); return; }
   if (p1 !== $('#rPass2').value) { $('#rErr').textContent = t('pass_mismatch'); return; }
   api('POST', '/api/register', {
-    full_name: $('#rName').value, role: regRole, code: $('#rCode').value, login: $('#rLogin').value, password: p1
+    full_name: $('#rName').value, role: regRole, profession: regRole === 'other' ? $('#rProf').value.trim() : '', code: $('#rCode').value, login: $('#rLogin').value, password: p1
   }).then(function(r){
     setToken(r.token); $('#rPass').value = ''; $('#rPass2').value = ''; return refresh();
   }).then(enter).catch(function(e){ $('#rErr').textContent = e.message; loadPublic(); });
@@ -1161,7 +1188,7 @@ var FLAGS = { uz: '<svg class="flag" viewBox="0 0 24 16" aria-hidden="true"><rec
 function renderLangDD(){
   var el = $('#loginLangs'); if (!el) return;
   el.innerHTML = '<button type="button" class="ddbtn" data-act="langdd" aria-haspopup="listbox" aria-expanded="' + el.classList.contains('open') + '" aria-label="' + esc(t('lang_aria')) + '">' +
-    '<svg class="globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>' + FLAGS[LANG] + '<span class="code">' + LANG.toUpperCase() + '</span><svg class="ddchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+    FLAGS[LANG] + '<span class="code">' + LANG.toUpperCase() + '</span><svg class="ddchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
     '<div class="ddlist" role="listbox">' + LANGS.map(function(l){
       return '<button type="button" role="option" data-lang="' + l + '" aria-selected="' + (l === LANG) + '" class="' + (l === LANG ? 'on' : '') + '">' + FLAGS[l] + '<span>' + esc(LANG_NAMES[l]) + '</span></button>';
     }).join('') + '</div>';
@@ -1184,7 +1211,7 @@ function applyStatic(){
   $('#bell').setAttribute('aria-label', t('notifs'));
   $('#menuBtn').setAttribute('aria-label', t('menu_label')); $('#menuBtn').title = t('menu_label');
   $('#mLangT').textContent = t('language'); $('#mLookT').textContent = t('look_title'); $('#mSnowT').textContent = t('snow_label');
-  applyMe(); renderLangs(); updateFab(); updateBell();
+  applyMe(); renderLangs(); updateFab(); updateBell(); applyTitle();
 }
 function setLang(l){
   if (LANGS.indexOf(l) < 0 || l === LANG) return;
@@ -1226,7 +1253,7 @@ function bellSheet(){
   var items = db.notifs.items || [];
   var h = '<h3>' + t('notifs') + '</h3>';
   h += items.length ? '<div class="list">' + items.map(function(n){
-    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-fid="' + esc((n.data && n.data.fid) || '') + '" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
+    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-uid="' + esc((n.data && n.data.uid) || '') + '" data-fid="' + esc((n.data && n.data.fid) || '') + '" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
       '<div class="s" style="color:var(--text);font-size:15px;white-space:pre-line">' + esc(notifText(n)) + '</div>' +
       (n.data && n.data.note ? '<div class="s">&laquo;' + esc(n.data.note) + '&raquo;</div>' : '') +
       '<div class="s">' + esc(ftime(n.ts)) + '</div></div></button>';
@@ -1242,7 +1269,7 @@ function updateFab(){
   if (db.me) {
     if (tab === 'home' && ui.obj === null && isMgr()) { show = true; label = t('fab_obj'); }
     else if (tab === 'exp') { show = true; label = t('fab_exp'); }
-    else if (tab === 'req' && !isBoss()) { show = true; label = t('fab_req'); }
+    else if (tab === 'req' && !isBoss()) { show = db.objects.length > 0; label = t('fab_req'); }
     else if (tab === 'team' && isBoss()) { show = true; label = t('fab_user'); }
     else if (tab === 'crew' && isMgr()) { show = true; label = t('fab_crew'); }
   }
@@ -1260,7 +1287,7 @@ function setTab(tab){
   updateFab(); render(); if (tab === 'crew') loadCrew(); window.scrollTo(0, 0);
 }
 function render(){
-  $('#firmNameT').textContent = db.firm || APP; document.title = APP;
+  $('#firmNameT').textContent = db.firm || appName(); applyTitle();
   var v = $('#view');
   v.innerHTML = isStaff() ? (ui.tab === 'set' ? setView() : staffView()) : ui.tab === 'home' ? homeView() : ui.tab === 'exp' ? expView() : ui.tab === 'req' ? reqView() : ui.tab === 'team' ? teamView() : ui.tab === 'crew' ? crewView() : setView();
   updateFab(); renderLangs(); loadPhotos(); updateBell();
@@ -1295,6 +1322,7 @@ function reqRow(r){
     '<div class="s">' + esc(where(r)) + ' &middot; ' + esc(dispName(r.by || '')) + ' &middot; ' + esc(ftime(r.ts)) + '</div></div>' + stTag(r.status) + '</button>';
 }
 /* Prorab/brigadir ekrani: faqat topshiriqlar va o'zi yuborgan zayavkalar (holat va summa ko'rsatilmaydi) */
+function staffObjs(){ return '<div class="note"><div>' + t('my_objs') + '</div><p style="margin:4px 0 0;color:var(--text);font-weight:600">' + db.objects.map(function(o){ return esc(o.name); }).join('<br>') + '</p></div>'; }
 function staffView(){
   var tasks = db.tasks || [], mine = (db.requests || []).slice().sort(function(a, b){ return b.id - a.id; });
   var h = '';
@@ -1311,7 +1339,9 @@ function staffView(){
         (r.note ? '<div class="s">' + esc(r.note) + '</div>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
-  if (!tasks.length && !mine.length) h += '<div class="empty"><b>' + t('st_none_t') + '</b>' + t('st_none_d') + '</div>';
+  if (!db.objects.length) h = '<div class="note"><b>' + t('no_objs_t') + '</b><p style="margin:4px 0 0">' + t('no_objs_d') + '</p></div>' + h;
+  else h = staffObjs() + h;
+  if (db.objects.length && !tasks.length && !mine.length) h += '<div class="empty"><b>' + t('st_none_t') + '</b>' + t('st_none_d') + '</div>';
   return h;
 }
 function taskDetail(r){
@@ -1441,14 +1471,14 @@ function teamView(){
   if (!db.users.length) return h + '<div class="empty"><b>' + t('team_none') + '</b></div>';
   return h + '<div class="list">' + db.users.map(function(u){
     return '<button class="item" data-act="user" data-id="' + u.id + '"><div class="mid"><div class="t">' + esc(dispName(u.full_name)) + '</div>' +
-      '<div class="s" style="margin-top:5px"><span class="tag ' + (u.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(u.role)) + '</span>' + t('login_lbl') + esc(u.login) +
-      (u.active ? '' : ' <span class="tag off">' + t('disabled') + '</span>') + '</div></div></button>';
+      '<div class="s" style="margin-top:5px"><span class="tag ' + (u.role === 'boss' ? 'boss' : '') + '">' + esc(roleOf(u)) + '</span>' + t('login_lbl') + esc(u.login) +
+      (u.active ? '' : ' <span class="tag off">' + t('disabled') + '</span>') + '</div>' + (u.role === 'boss' ? '' : '<div class="s" style="margin-top:5px' + ((u.objs || []).length ? '' : ';color:var(--brick);font-weight:600') + '">' + ((u.objs || []).length ? u.objs.map(function(i){ return esc(objName(i)); }).join(', ') : t('u_no_objs')) + '</div>') + '</div></button>';
   }).join('') + '</div>';
 }
 function setView(){
   var m = db.me;
   var h = '<div class="settings"><div class="box"><div class="f" style="margin:0"><label>' + t('my_name') + '</label><input id="myName" maxlength="80" value="' + esc(dispName(m.full_name)) + '"></div>' +
-    '<p style="margin:10px 0 0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleName(m.role)) + '</span>' + t('login_lbl') + esc(m.login) + '</p>' +
+    '<p style="margin:10px 0 0"><span class="tag ' + (m.role === 'boss' ? 'boss' : '') + '">' + esc(roleOf(m)) + '</span>' + t('login_lbl') + esc(m.login) + '</p>' +
     '<div class="btns" style="margin-top:12px"><button class="btn main" data-act="saveMe">' + t('save') + '</button></div></div>';
   h += '<div class="box"><b>' + t('language') + '</b><div class="langs" id="profLangs" style="margin-top:10px"></div></div>';
   h += '<div class="box"><b>' + t('look_title') + '</b><div class="langs" id="profThemes" style="margin-top:10px"></div><div class="langs" id="profSnow" style="margin-top:8px"></div></div>';
@@ -1627,10 +1657,11 @@ function objForm(o){
   showLoc();
 }
 function reqForm(oid){
-  if (!db.objects.length) return toast(t('pick_obj_first'));
+  if (!db.objects.length) return toast(t(isStaff() ? 'no_objs_t' : 'pick_obj_first'));
+  var one = db.objects.length === 1;
   var sel = oid || curObj() || (db.objects.length === 1 ? db.objects[0].id : '');
   openSheet('<h3>' + t('req_new') + '</h3>' +
-    '<div class="f"><label>' + t('req_obj') + '</label><select id="qObj">' + objOptions(sel, true) + '</select></div>' +
+    '<div class="f"><label>' + t('req_obj') + '</label>' + (one ? '<div style="font-weight:600;padding:4px 0">' + esc(db.objects[0].name) + '</div>' : '') + '<select id="qObj"' + (one ? ' class="hide"' : '') + '>' + objOptions(sel, !one) + '</select></div>' +
     '<div class="f"><label>' + t('req_part') + ' *</label><input id="qPart" maxlength="60" placeholder="' + esc(t('req_part_ph')) + '"><div id="partBox">' + partChips(sel) + '</div></div>' +
     '<div class="f"><label>' + t('req_item') + ' *</label><input id="qItem" maxlength="100" placeholder="' + esc(t('req_item_ph')) + '"></div>' +
     '<div class="f"><label>' + t('qty') + '</label><input id="qQty" maxlength="30" placeholder="' + esc(t('req_qty_ph')) + '"></div>' +
@@ -1641,7 +1672,7 @@ function reqForm(oid){
 function buyerOptions(sel){
   var me = db.me, h = '<option value="">' + esc(t('req_buyer_pick')) + '</option><option value="' + me.id + '"' + (String(sel) === String(me.id) ? ' selected' : '') + '>' + esc(t('req_buyer_me')) + '</option>';
   (db.users || []).filter(function(u){ return u.role !== 'boss' && u.active; }).forEach(function(u){
-    h += '<option value="' + u.id + '"' + (String(sel) === String(u.id) ? ' selected' : '') + '>' + esc(dispName(u.full_name)) + ' (' + esc(roleName(u.role)) + ')</option>';
+    h += '<option value="' + u.id + '"' + (String(sel) === String(u.id) ? ' selected' : '') + '>' + esc(dispName(u.full_name)) + ' (' + esc(roleOf(u)) + ')</option>';
   });
   return h;
 }
@@ -1676,12 +1707,22 @@ function reqDetail(r){
   h += '<div class="btns" style="margin-top:10px"><button class="btn alt" data-act="close">' + t('close') + '</button></div>';
   openSheet(h);
 }
+/* Firma va obyektni faqat boshliq belgilaydi */
+function userObjList(fid, sel){
+  var l = (db.all_objects || []).filter(function(o){ return o.firm_id === Number(fid); });
+  return l.length ? l.map(function(o){ return '<label class="chk" style="margin:0 0 10px"><input type="checkbox" class="uObj" value="' + o.id + '"' + (sel.indexOf(o.id) >= 0 ? ' checked' : '') + '> ' + esc(o.name) + '</label>'; }).join('') : '<div class="fmut">' + t('u_firm_empty') + '</div>';
+}
 function userForm(u){
   u = u || {}; var self = db.me && u.id === db.me.id;
-  var roles = ['foreman','worker','boss'].map(function(r){ return '<option value="' + r + '"' + ((u.role || 'foreman') === r ? ' selected' : '') + '>' + esc(roleName(r)) + '</option>'; }).join('');
+  var cur = u.role === 'worker' && u.profession ? 'other' : (u.role || 'foreman');
+  var roles = ['foreman','worker','other','boss'].map(function(r){ return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + esc(roleName(r)) + '</option>'; }).join('');
   openSheet('<h3>' + (u.id ? t('user_edit') : t('user_new')) + '</h3>' +
     '<div class="f"><label>' + t('full_name') + '</label><input id="uName" maxlength="80" value="' + esc(dispName(u.full_name)) + '"></div>' +
     '<div class="f"><label>' + t('user_role') + '</label><select id="uRole"' + (self ? ' disabled' : '') + '>' + roles + '</select></div>' +
+    '<div class="f' + (cur === 'other' ? '' : ' hide') + '" id="uProfBox"><label>' + t('reg_prof') + '</label><input id="uProf" maxlength="40" placeholder="' + esc(t('reg_prof_ph')) + '" value="' + esc(u.profession || '') + '"></div>' +
+    '<div id="uWork"' + (cur === 'boss' ? ' class="hide"' : '') + '>' +
+    ((db.firms || []).length > 1 ? '<div class="f"><label>' + t('u_firm') + '</label><select id="uFirm">' + db.firms.map(function(f){ return '<option value="' + f.id + '"' + (f.id === db.firm_id ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('') + '</select></div>' : '') +
+    '<div class="f"><label>' + t('u_objs') + '</label><div id="uObjs">' + userObjList(db.firm_id, u.objs || []) + '</div></div></div>' +
     '<div class="f"><label>' + t('user_login') + '</label><input id="uLogin" autocapitalize="none" maxlength="40" value="' + esc(u.login) + '"' + (u.id ? ' disabled' : '') + '></div>' +
     '<div class="f"><label>' + (u.id ? t('user_pass_edit') : t('user_pass_new')) + '</label><input id="uPass" autocomplete="off"></div>' +
     (u.id && !self ? '<label class="chk"><input type="checkbox" id="uActive"' + (u.active ? ' checked' : '') + '> ' + t('user_active') + '</label>' : '') +
@@ -2041,7 +2082,9 @@ var actions = {
   notif: function(el){
     var rid = el.dataset.rid, fid = Number(el.dataset.fid) || 0, st = isStaff(); closeSheet(); ui.rf = 'all';
     if (fid && isBoss() && fid !== ui.firm) { ui.firm = fid; saveFirmId(); phCache = {}; ui.obj = null; ui.fobj = 'all'; crew.loaded = false; }
-    setTab('req');
+    var uid = !st && el.dataset.uid;
+    if (uid) { setTab('team'); return void refresh().then(function(){ var u = find(db.users, uid); if (u) userForm(u); }).catch(function(){}); }
+    setTab('req'); if (st) refresh().catch(function(){});
     if (rid) refresh().then(function(){ var r = st ? find(db.tasks || [], rid) : find(db.requests, rid); if (r) (st ? taskDetail : reqDetail)(r); }).catch(function(){});
   },
   openObj: function(el){ ui.wpAll = false; ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
@@ -2165,6 +2208,11 @@ var actions = {
     var id = el.dataset.id, self = id && db.me && String(db.me.id) === id;
     var b = { full_name: $('#uName').value.trim(), role: self ? 'boss' : $('#uRole').value, password: $('#uPass').value };
     if (!b.full_name) return toast(t('enter_name'));
+    if (b.role === 'other') { b.role = 'worker'; b.profession = $('#uProf').value.trim(); if (!b.profession) return toast(t('reg_prof_need')); }
+    if (b.role !== 'boss') {
+      b.firm_id = $('#uFirm') ? Number($('#uFirm').value) : db.firm_id;
+      b.objs = Array.prototype.map.call(document.querySelectorAll('.uObj:checked'), function(x){ return Number(x.value); });
+    }
     if (id) { b.active = $('#uActive') ? $('#uActive').checked : true; if (!b.password) delete b.password; }
     else { b.login = $('#uLogin').value.trim(); if (!b.login) return toast(t('need_login')); }
     run(api(id ? 'PUT' : 'POST', id ? '/api/users/' + id : '/api/users', b).then(function(){ return done(); }));
