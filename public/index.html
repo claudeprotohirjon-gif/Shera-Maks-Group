@@ -411,11 +411,27 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 .ddlist button.on{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .ddlist button:not(.on):hover,.ddbtn:hover{background:rgba(255,196,0,.28)}
 #regRoles{width:100%}
-#regRoles button{flex:1 1 0}
 .item.task{box-shadow:inset 4px 0 0 var(--hi)}
 .item.task .tag{white-space:nowrap}
 #uObjs label.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--text)}
 #uObjs .chk input{flex:none;margin:0}
+
+#regRoles .ddbtn{width:100%;justify-content:space-between;min-height:48px;padding:10px 14px;font-size:16px;font-weight:600;letter-spacing:0}
+#regRoles .ddbtn .ph{color:var(--muted);font-weight:500}
+#regRoles .ddlist{left:0;right:0}
+.chat{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.chat h4{font-size:16px;margin:0 0 10px}
+.msgs{max-height:44vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.msg{align-self:flex-start;max-width:84%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--seg-off);color:var(--text);flex:none}
+.msg.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:rgba(255,196,0,.3)}
+.msg .who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+.msg .tx{font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .tm{font-size:11px;color:var(--muted);text-align:right;margin-top:2px}
+.chatin{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
+.chatin textarea{flex:1;min-width:0;min-height:46px;max-height:120px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font:inherit;font-size:16px;resize:none}
+.chatin .btn{flex:none;width:50px;min-height:46px;padding:0;font-size:18px}
+.item .chatn{margin-top:4px;font-weight:600}
+.item.newmsg .chatn{color:var(--brick)}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th!=='auto')document.documentElement.setAttribute('data-theme',th==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
 </head>
@@ -456,7 +472,7 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
     <form id="regForm" class="hide" autocomplete="off">
       <p data-i18n="reg_sub"></p>
       <div class="f"><label for="rName" data-i18n="full_name"></label><input id="rName" maxlength="80" autocomplete="name" required></div>
-      <div class="f"><label data-i18n="reg_role"></label><div class="langs" id="regRoles" role="group"></div></div>
+      <div class="f"><label data-i18n="reg_role"></label><div class="langdd" id="regRoles"></div></div>
       <div class="f hide" id="rProfBox"><label for="rProf" data-i18n="reg_prof"></label><input id="rProf" maxlength="40" autocomplete="off" data-i18n-ph="reg_prof_ph"></div>
       <div class="f" id="rCodeBox"><label for="rCode" data-i18n="reg_code"></label><input id="rCode" maxlength="30" autocomplete="off" autocapitalize="none" data-i18n-ph="reg_code_ph" required></div>
       <div class="f"><label for="rLogin" data-i18n="login_new"></label><input id="rLogin" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
@@ -692,6 +708,9 @@ uz: {
   lang_aria: "Tilni tanlash",
   boss_name: "Boshliq",
   app_name: "Stroygram",
+  role_supply: "Snabjeniye", u_supply: "Hamma obyekt uchun xarid qiladi", sup_none_t: "Hozircha topshiriq yo'q", sup_none_d: "Boshliq xarid topshirsa, shu yerda chiqadi va xabar keladi.",
+  chat_t: "Shu zayavka bo'yicha chat", chat_n: "{n} ta xabar", chat_new: "Yangi xabar", chat_ph: "Xabar yozing", chat_send: "Yuborish", chat_none: "Hali xabar yo'q. Savol bo'lsa, shu yerga yozing.", chat_load: "Yuklanmoqda...",
+  n_req_msg: "\u{1F4AC} {by}: {text}\n{item}, {object}", n_user_new_s: "Yangi xodim: {by} (snabjeniye)", buy_qty: "Aslida qancha olindi",
   my_objs: "Siz ishlaydigan obyekt", no_objs_t: "Sizga hali obyekt biriktirilmagan", no_objs_d: "Boshliq sizni obyektga biriktirsa, xabar keladi va zayavka yubora olasiz.",
   u_firm: "Firma", u_objs: "Qaysi obyektda ishlaydi", u_no_objs: "Obyekt biriktirilmagan", u_firm_empty: "Bu firmada hali obyekt yo'q",
   n_user_new: "Yangi xodim: {by}. Qaysi obyektda ishlashini belgilang", n_obj_assign: "Siz obyektga biriktirildingiz: {object}",
@@ -929,6 +948,9 @@ ru: {
   lang_aria: "Выбор языка",
   boss_name: "Руководитель",
   app_name: "Стройграм",
+  role_supply: "Снабжение", u_supply: "Закупает для всех объектов", sup_none_t: "Пока нет поручений", sup_none_d: "Когда руководитель поручит покупку, она появится здесь и придёт уведомление.",
+  chat_t: "Чат по этой заявке", chat_n: "Сообщений: {n}", chat_new: "Новое сообщение", chat_ph: "Напишите сообщение", chat_send: "Отправить", chat_none: "Сообщений пока нет. Есть вопрос, напишите здесь.", chat_load: "Загрузка...",
+  n_req_msg: "\u{1F4AC} {by}: {text}\n{item}, {object}", n_user_new_s: "Новый сотрудник: {by} (снабжение)", buy_qty: "Сколько куплено на самом деле",
   my_objs: "Ваш объект", no_objs_t: "Вам ещё не назначен объект", no_objs_d: "Когда руководитель прикрепит вас к объекту, придёт уведомление и вы сможете отправлять заявки.",
   u_firm: "Фирма", u_objs: "На каком объекте работает", u_no_objs: "Объект не назначен", u_firm_empty: "В этой фирме пока нет объектов",
   n_user_new: "Новый сотрудник: {by}. Укажите, на каком объекте он работает", n_obj_assign: "Вас прикрепили к объекту: {object}",
@@ -1131,7 +1153,8 @@ var regRole = '';
 function renderRegRoles(){
   var el = $('#regRoles'); if (!el) return;
   var pb = $('#rProfBox'); if (pb) pb.classList.toggle('hide', regRole !== 'other');
-  el.innerHTML = ['foreman', 'worker', 'other'].map(function(r){ return '<button type="button" data-role="' + r + '" class="' + (regRole === r ? 'on' : '') + '" aria-pressed="' + (regRole === r) + '">' + esc(roleName(r)) + '</button>'; }).join('');
+  el.innerHTML = '<button type="button" class="ddbtn" data-act="langdd" aria-haspopup="listbox" aria-expanded="false"><span class="' + (regRole ? '' : 'ph') + '">' + esc(regRole ? roleName(regRole) : t('reg_role_pick')) + '</span><svg class="ddchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+    '<div class="ddlist" role="listbox">' + ['foreman', 'worker', 'supply', 'other'].map(function(r){ return '<button type="button" role="option" data-role="' + r + '" class="' + (regRole === r ? 'on' : '') + '" aria-selected="' + (regRole === r) + '">' + esc(roleName(r)) + '</button>'; }).join('') + '</div>';
 }
 document.addEventListener('change', function(ev){
   if (ev.target && ev.target.id === 'uRole') { var pb = $('#uProfBox'); if (pb) pb.classList.toggle('hide', ev.target.value !== 'other'); $('#uWork').classList.toggle('hide', ev.target.value === 'boss'); }
@@ -1193,7 +1216,7 @@ function renderLangDD(){
       return '<button type="button" role="option" data-lang="' + l + '" aria-selected="' + (l === LANG) + '" class="' + (l === LANG ? 'on' : '') + '">' + FLAGS[l] + '<span>' + esc(LANG_NAMES[l]) + '</span></button>';
     }).join('') + '</div>';
 }
-function closeLangDD(){ var el = $('#loginLangs'); if (!el) return; el.classList.remove('open'); var b = el.querySelector('.ddbtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+function closeLangDD(){ document.querySelectorAll('.langdd.open').forEach(function(el){ el.classList.remove('open'); var b = el.querySelector('.ddbtn'); if (b) b.setAttribute('aria-expanded', 'false'); }); }
 function renderLangs(){
   try { renderThemes(); } catch(e) {}
   renderLangDD(); renderRegRoles();
@@ -1244,7 +1267,7 @@ function pollNotifs(){
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollNotifs(); });
 function notifText(n){
   var d = n.data || {};
-  var s = t('n_' + n.type, { by: d.by || '', object: (d.object || '') + (d.part ? ' \u2192 ' + d.part : '') + (d.firm ? ' \u2022 ' + d.firm : ''), item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
+  var s = t('n_' + n.type + (d.sup ? '_s' : ''), { text: d.text || '', by: d.by || '', object: (d.object || '') + (d.part ? ' \u2192 ' + d.part : '') + (d.firm ? ' \u2022 ' + d.firm : ''), item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
   if (d.from) s += '\n' + t('n_from', { v: d.from });
   if (d.use) s += '\n' + t('n_use', { v: d.use });
   return s;
@@ -1253,7 +1276,7 @@ function bellSheet(){
   var items = db.notifs.items || [];
   var h = '<h3>' + t('notifs') + '</h3>';
   h += items.length ? '<div class="list">' + items.map(function(n){
-    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-uid="' + esc((n.data && n.data.uid) || '') + '" data-fid="' + esc((n.data && n.data.fid) || '') + '" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
+    return '<button class="item notif ' + (n.seen ? '' : 'unread') + '" data-act="notif" data-nt="' + n.type + '" data-uid="' + esc((n.data && n.data.uid) || '') + '" data-fid="' + esc((n.data && n.data.fid) || '') + '" data-rid="' + esc((n.data && n.data.rid) || '') + '"><div class="mid">' +
       '<div class="s" style="color:var(--text);font-size:15px;white-space:pre-line">' + esc(notifText(n)) + '</div>' +
       (n.data && n.data.note ? '<div class="s">&laquo;' + esc(n.data.note) + '&raquo;</div>' : '') +
       '<div class="s">' + esc(ftime(n.ts)) + '</div></div></button>';
@@ -1317,9 +1340,12 @@ function wpRow(p){
   return '<button class="item" data-act="wp" data-id="' + p.id + '"><div class="mid"><div class="t">' + esc(p.title) + '</div><div class="s">' + esc(p.who) + ' &middot; ' + fdate(p.date) +
     (p.note ? ' &middot; ' + esc(p.note) : '') + '</div></div><div class="amt">' + money(p.amount) + '<small>' + esc(t('cur')) + '</small></div></button>';
 }
+/* Zayavka chati belgisi: xabarlar soni, yangisi bo'lsa ajralib turadi */
+function chatNew(r){ return ((db.notifs && db.notifs.items) || []).some(function(n){ return n.type === 'req_msg' && !n.seen && n.data && n.data.rid === r.id; }) ? ' newmsg' : ''; }
+function chatTag(r){ return r.msgs ? '<div class="s chatn">\u{1F4AC} ' + (chatNew(r) ? t('chat_new') : t('chat_n', { n: r.msgs })) + '</div>' : ''; }
 function reqRow(r){
-  return '<button class="item req" data-act="req" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
-    '<div class="s">' + esc(where(r)) + ' &middot; ' + esc(dispName(r.by || '')) + ' &middot; ' + esc(ftime(r.ts)) + '</div></div>' + stTag(r.status) + '</button>';
+  return '<button class="item req' + chatNew(r) + '" data-act="req" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
+    '<div class="s">' + esc(where(r)) + ' &middot; ' + esc(dispName(r.by || '')) + ' &middot; ' + esc(ftime(r.ts)) + '</div>' + chatTag(r) + '</div>' + stTag(r.status) + '</button>';
 }
 /* Prorab/brigadir ekrani: faqat topshiriqlar va o'zi yuborgan zayavkalar (holat va summa ko'rsatilmaydi) */
 function staffObjs(){ return '<div class="note"><div>' + t('my_objs') + '</div><p style="margin:4px 0 0;color:var(--text);font-weight:600">' + db.objects.map(function(o){ return esc(o.name); }).join('<br>') + '</p></div>'; }
@@ -1329,17 +1355,18 @@ function staffView(){
   if (db.tg_bot && db.tg_user && db.me && !db.me.tg && !inTelegram() && !tgBannerOff()) h += '<div class="tgban"><span>&#128241; ' + t('tg_banner') + '</span><button class="btn main" data-act="tgConnect">' + t('tg_banner_btn') + '</button><button type="button" class="x" data-act="tgBannerOff" aria-label="x">&times;</button></div>';
   if (tasks.length) {
     h += '<div class="sec"><h2>' + t('st_tasks') + '</h2></div><div class="list">' + tasks.map(function(r){
-      return '<button class="item req task" data-act="task" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
-        '<div class="s">' + esc(where(r)) + (r.buy_from ? ' &middot; ' + esc(r.buy_from) : '') + '</div></div><span class="tag st-approved">' + esc(t('st_task_tag')) + '</span></button>';
+      return '<button class="item req task' + chatNew(r) + '" data-act="task" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div>' +
+        '<div class="s">' + esc(where(r)) + (r.buy_from ? ' &middot; ' + esc(r.buy_from) : '') + '</div>' + chatTag(r) + '</div><span class="tag st-approved">' + esc(t('st_task_tag')) + '</span></button>';
     }).join('') + '</div>';
   }
   if (mine.length) {
     h += '<div class="sec"><h2>' + t('st_sent') + '</h2></div><div class="list">' + mine.slice(0, 30).map(function(r){
-      return '<div class="item req" style="cursor:default"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div><div class="s">' + esc(where(r)) + ' &middot; ' + esc(ftime(r.ts)) + '</div>' +
-        (r.note ? '<div class="s">' + esc(r.note) + '</div>' : '') + '</div></div>';
+      return '<button class="item req' + chatNew(r) + '" data-act="myReq" data-id="' + r.id + '"><div class="mid"><div class="t">' + esc(itemQty(r)) + '</div><div class="s">' + esc(where(r)) + ' &middot; ' + esc(ftime(r.ts)) + '</div>' +
+        (r.note ? '<div class="s">' + esc(r.note) + '</div>' : '') + chatTag(r) + '</div></button>';
     }).join('') + '</div>';
   }
-  if (!db.objects.length) h = '<div class="note"><b>' + t('no_objs_t') + '</b><p style="margin:4px 0 0">' + t('no_objs_d') + '</p></div>' + h;
+  if (!db.objects.length && db.me.role === 'supply') { if (!tasks.length && !mine.length) h += '<div class="empty"><b>' + t('sup_none_t') + '</b>' + t('sup_none_d') + '</div>'; }
+  else if (!db.objects.length) h = '<div class="note"><b>' + t('no_objs_t') + '</b><p style="margin:4px 0 0">' + t('no_objs_d') + '</p></div>' + h;
   else h = staffObjs() + h;
   if (db.objects.length && !tasks.length && !mine.length) h += '<div class="empty"><b>' + t('st_none_t') + '</b>' + t('st_none_d') + '</div>';
   return h;
@@ -1350,8 +1377,45 @@ function taskDetail(r){
     (r.part ? '<div class="kv"><span>' + t('req_part_k') + '</span><b style="text-align:right;max-width:65%">' + esc(r.part) + '</b></div>' : '') +
     (r.buy_from ? '<div class="kv"><span>' + t('req_from_k') + '</span><b style="text-align:right;max-width:65%">' + esc(r.buy_from) + '</b></div>' : '') +
     (r.note ? '<div class="kv"><span>' + t('req_use_k') + '</span><b style="text-align:right;max-width:65%">' + esc(r.note) + '</b></div>' : '') +
-    '<div class="btns" style="margin-top:16px"><button class="btn alt" data-act="close">' + t('close') + '</button><button class="btn main" data-act="buyReq" data-id="' + r.id + '">' + t('buy_title') + '</button></div>';
-  openSheet(h);
+    '<div class="btns" style="margin-top:16px"><button class="btn alt" data-act="close">' + t('close') + '</button><button class="btn main" data-act="buyReq" data-id="' + r.id + '">' + t('buy_title') + '</button></div>' + chatBox(r);
+  openSheet(h); chatStart(r.id);
+}
+/* Prorab/brigadir o'zi yuborgan zayavka: ma'lumot va chat (holat ko'rsatilmaydi) */
+function myReqDetail(r){
+  openSheet('<h3>' + esc(itemQty(r)) + '</h3><div class="kv"><span>' + t('obj_lbl') + '</span><b style="text-align:right;max-width:65%">' + esc(r.object) + '</b></div>' +
+    (r.part ? '<div class="kv"><span>' + t('req_part_k') + '</span><b style="text-align:right;max-width:65%">' + esc(r.part) + '</b></div>' : '') +
+    (r.note ? '<div class="kv"><span>' + t('req_use_k') + '</span><b style="text-align:right;max-width:65%">' + esc(r.note) + '</b></div>' : '') +
+    chatBox(r) + '<div class="btns" style="margin-top:12px"><button class="btn alt" data-act="close">' + t('close') + '</button></div>');
+  chatStart(r.id);
+}
+/* ---------- Zayavka chati ---------- */
+var chat = { rid: 0, last: -1, timer: null };
+function chatBox(){
+  return '<div class="chat"><h4>\u{1F4AC} ' + t('chat_t') + '</h4><div class="msgs" id="msgs"><div class="fmut">' + t('chat_load') + '</div></div>' +
+    '<div class="chatin"><textarea id="chatText" rows="1" maxlength="1000" placeholder="' + esc(t('chat_ph')) + '"></textarea><button type="button" class="btn main" data-act="chatSend" aria-label="' + esc(t('chat_send')) + '">\u27A4</button></div></div>';
+}
+function chatStop(){ if (chat.timer) clearInterval(chat.timer); chat.timer = null; chat.rid = 0; }
+function chatStart(rid){
+  chatStop(); chat.rid = Number(rid); chat.last = -1;
+  chatLoad(); chat.timer = setInterval(function(){ if (!$('#msgs')) return chatStop(); if (!document.hidden) chatLoad(); }, 5000);
+}
+function chatLoad(){
+  var rid = chat.rid; if (!rid) return Promise.resolve();
+  return api('GET', '/api/requests/' + rid + '/chat').then(function(d){
+    var el = $('#msgs'); if (!el || chat.rid !== rid) return;
+    var l = d.items, last = l.length ? l[l.length - 1].id : 0;
+    if (last === chat.last) return;
+    chat.last = last;
+    el.innerHTML = l.length ? l.map(function(m){
+      return '<div class="msg' + (m.mine ? ' mine' : '') + '">' + (m.mine ? '' : '<div class="who">' + esc(dispName(m.by)) + (m.role ? ' &middot; ' + esc(roleOf(m)) : '') + '</div>') +
+        '<div class="tx">' + esc(m.text) + '</div><div class="tm">' + esc(ftime(m.ts)) + '</div></div>';
+    }).join('') : '<div class="fmut">' + t('chat_none') + '</div>';
+    el.scrollTop = el.scrollHeight;
+    [db.tasks, db.requests].forEach(function(a){ var r = find(a || [], rid); if (r) r.msgs = l.length; });
+    var n = 0; ((db.notifs && db.notifs.items) || []).forEach(function(x){ if (x.type === 'req_msg' && !x.seen && x.data && x.data.rid === rid) { x.seen = true; n++; } });
+    if (n) { db.notifs.unread = Math.max(0, db.notifs.unread - n); updateBell(); }
+    render();
+  }).catch(function(e){ var el = $('#msgs'); if (el && chat.last === -1 && chat.rid === rid) el.innerHTML = '<div class="fmut">' + esc(e.message) + '</div>'; });
 }
 
 /* Bosh sahifa: obyektlar ro'yxati. Har bir obyekt o'z summasi bilan, hammasi qo'shib hisoblanmaydi */
@@ -1472,7 +1536,7 @@ function teamView(){
   return h + '<div class="list">' + db.users.map(function(u){
     return '<button class="item" data-act="user" data-id="' + u.id + '"><div class="mid"><div class="t">' + esc(dispName(u.full_name)) + '</div>' +
       '<div class="s" style="margin-top:5px"><span class="tag ' + (u.role === 'boss' ? 'boss' : '') + '">' + esc(roleOf(u)) + '</span>' + t('login_lbl') + esc(u.login) +
-      (u.active ? '' : ' <span class="tag off">' + t('disabled') + '</span>') + '</div>' + (u.role === 'boss' ? '' : '<div class="s" style="margin-top:5px' + ((u.objs || []).length ? '' : ';color:var(--brick);font-weight:600') + '">' + ((u.objs || []).length ? u.objs.map(function(i){ return esc(objName(i)); }).join(', ') : t('u_no_objs')) + '</div>') + '</div></button>';
+      (u.active ? '' : ' <span class="tag off">' + t('disabled') + '</span>') + '</div>' + (u.role === 'boss' ? '' : '<div class="s" style="margin-top:5px' + ((u.objs || []).length || u.role === 'supply' ? '' : ';color:var(--brick);font-weight:600') + '">' + ((u.objs || []).length ? u.objs.map(function(i){ return esc(objName(i)); }).join(', ') : t(u.role === 'supply' ? 'u_supply' : 'u_no_objs')) + '</div>') + '</div></button>';
   }).join('') + '</div>';
 }
 function setView(){
@@ -1503,8 +1567,8 @@ function newDraft(e){
     ph: { goods: { changed: false, data: null, existing: e.has_photo ? e.id : null }, receipt: { changed: false, data: null, existing: e.has_receipt ? e.id : null } } };
 }
 var draft = newDraft();
-function openSheet(html){ $('#sheet').innerHTML = html; $('#back').classList.add('open'); document.body.style.overflow = 'hidden'; loadPhotos(); }
-function closeSheet(){ $('#back').classList.remove('open'); document.body.style.overflow = ''; }
+function openSheet(html){ chatStop(); $('#sheet').innerHTML = html; $('#back').classList.add('open'); document.body.style.overflow = 'hidden'; loadPhotos(); }
+function closeSheet(){ chatStop(); $('#back').classList.remove('open'); document.body.style.overflow = ''; }
 function showPrev(k){
   var p = draft.ph[k], el = $('#prev-' + k); if (!el) return;
   var src = p.changed ? (p.data ? 'src="' + p.data + '"' : null) : (p.existing ? 'data-ph="' + p.existing + '"' + (k === 'receipt' ? ' data-k="r"' : '') : null);
@@ -1564,15 +1628,16 @@ function partBox(oid){ var el = $('#partBox'); if (el) el.innerHTML = partChips(
 /* e = mavjud xarajat, pre = oldindan to'ldirish (xarid topshirig'i: request_id, obyekt, qism, nima, qayerdan) */
 function expForm(e, pre){
   e = e || {}; pre = pre || {};
-  if (!db.objects.length) return toast(t('pick_obj_first'));
+  if (!db.objects.length && !pre.request_id) return toast(t('pick_obj_first'));
   draft = newDraft(e);
   var oid = e.object_id || pre.object_id || curObj(), locked = !!pre.request_id, star = locked ? ' *' : '', h = '';
   if (locked) {
     h += '<h3>' + t('buy_title') + '</h3><div class="kv"><span>' + t('d_what') + '</span><b style="text-align:right;max-width:65%">' + esc(itemQty({ item: pre.name, qty: pre.qty })) + '</b></div>' +
-      '<div class="kv"><span>' + t('obj_lbl') + '</span><b style="text-align:right;max-width:65%">' + esc(objName(oid)) + '</b></div>' +
+      '<div class="kv"><span>' + t('obj_lbl') + '</span><b style="text-align:right;max-width:65%">' + esc(pre.object || objName(oid)) + '</b></div>' +
       (pre.part ? '<div class="kv"><span>' + t('req_part_k') + '</span><b style="text-align:right;max-width:65%">' + esc(pre.part) + '</b></div>' : '') +
       (pre.buy_from ? '<div class="kv"><span>' + t('req_from_k') + '</span><b style="text-align:right;max-width:65%">' + esc(pre.buy_from) + '</b></div>' : '') +
-      '<p class="hint" style="margin:12px 0">' + t('buy_hint') + '</p>';
+      '<p class="hint" style="margin:12px 0">' + t('buy_hint') + '</p>' +
+      '<div class="f"><label>' + t('buy_qty') + '</label><input id="fQty" maxlength="30" placeholder="' + esc(t('qty_ph')) + '" value="' + esc(pre.qty) + '"></div>';
   } else {
     h += '<h3>' + (e.id ? t('exp_edit') : t('exp_new')) + '</h3>' +
       '<div class="f"><label>' + t('obj_lbl') + '</label><select id="fObj">' + objOptions(oid, true) + '</select></div>' +
@@ -1671,7 +1736,10 @@ function reqForm(oid){
 /* Boshliq: zayavka tafsiloti. Ruxsat berish, sotib oluvchini tanlash, rad etish */
 function buyerOptions(sel){
   var me = db.me, h = '<option value="">' + esc(t('req_buyer_pick')) + '</option><option value="' + me.id + '"' + (String(sel) === String(me.id) ? ' selected' : '') + '>' + esc(t('req_buyer_me')) + '</option>';
-  (db.users || []).filter(function(u){ return u.role !== 'boss' && u.active; }).forEach(function(u){
+  /* Snabjeniye ro'yxat boshida; u bitta bo'lsa, o'zi tanlanib turadi */
+  var l = (db.users || []).filter(function(u){ return u.role !== 'boss' && u.active; }), sp = l.filter(function(u){ return u.role === 'supply'; });
+  if (!sel && sp.length === 1) sel = sp[0].id;
+  sp.concat(l.filter(function(u){ return u.role !== 'supply'; })).forEach(function(u){
     h += '<option value="' + u.id + '"' + (String(sel) === String(u.id) ? ' selected' : '') + '>' + esc(dispName(u.full_name)) + ' (' + esc(roleOf(u)) + ')</option>';
   });
   return h;
@@ -1704,8 +1772,8 @@ function reqDetail(r){
   }
   if (r.status === 'bought' && r.expense_id && find(db.expenses, r.expense_id)) h += '<div class="btns" style="margin-top:14px"><button class="btn alt" data-act="exp" data-id="' + r.expense_id + '">' + t('req_view_exp') + '</button></div>';
   if (r.status !== 'pending') h += '<div class="btns" style="margin-top:14px"><button class="btn del" data-act="delReq" data-id="' + r.id + '">' + t('del') + '</button></div>';
-  h += '<div class="btns" style="margin-top:10px"><button class="btn alt" data-act="close">' + t('close') + '</button></div>';
-  openSheet(h);
+  h += chatBox(r) + '<div class="btns" style="margin-top:12px"><button class="btn alt" data-act="close">' + t('close') + '</button></div>';
+  openSheet(h); chatStart(r.id);
 }
 /* Firma va obyektni faqat boshliq belgilaydi */
 function userObjList(fid, sel){
@@ -1715,7 +1783,7 @@ function userObjList(fid, sel){
 function userForm(u){
   u = u || {}; var self = db.me && u.id === db.me.id;
   var cur = u.role === 'worker' && u.profession ? 'other' : (u.role || 'foreman');
-  var roles = ['foreman','worker','other','boss'].map(function(r){ return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + esc(roleName(r)) + '</option>'; }).join('');
+  var roles = ['foreman','worker','supply','other','boss'].map(function(r){ return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + esc(roleName(r)) + '</option>'; }).join('');
   openSheet('<h3>' + (u.id ? t('user_edit') : t('user_new')) + '</h3>' +
     '<div class="f"><label>' + t('full_name') + '</label><input id="uName" maxlength="80" value="' + esc(dispName(u.full_name)) + '"></div>' +
     '<div class="f"><label>' + t('user_role') + '</label><select id="uRole"' + (self ? ' disabled' : '') + '>' + roles + '</select></div>' +
@@ -2052,11 +2120,18 @@ var actions = {
   pickPhoto: function(el){ draft.pick = el.dataset.k === 'receipt' ? 'receipt' : 'goods'; $('#file').click(); },
   rmPhoto: function(el){ var k = el.dataset.k === 'receipt' ? 'receipt' : 'goods'; draft.ph[k].changed = true; draft.ph[k].data = null; showPrev(k); },
   pickPart: function(el){ var i = $('#qPart') || $('#wPart') || $('#fPart'); if (i) i.value = partList[Number(el.dataset.i)] || ''; },
-  langdd: function(){ var el = $('#loginLangs'); if (!el) return; var o = !el.classList.contains('open'); el.classList.toggle('open', o); el.querySelector('.ddbtn').setAttribute('aria-expanded', String(o)); },
+  langdd: function(btn){ var el = btn.closest('.langdd'); if (!el) return; var o = !el.classList.contains('open'); closeLangDD(); el.classList.toggle('open', o); el.querySelector('.ddbtn').setAttribute('aria-expanded', String(o)); },
   saveMe: function(){
     var v = $('#myName').value.trim(); if (!v) return toast(t('enter_name'));
     if (v === dispName(db.me.full_name)) return toast(t('saved'));
     run(api('PUT', '/api/me', { full_name: v }).then(function(){ return refresh().then(function(){ toast(t('saved')); }); }));
+  },
+  myReq: function(el){ var r = find(db.requests || [], el.dataset.id); if (r) myReqDetail(r); },
+  chatSend: function(){
+    var i = $('#chatText'), v = i ? i.value.trim() : '', rid = chat.rid; if (!v || !rid || chat.busy) return;
+    chat.busy = true; i.value = ''; i.style.height = '';
+    api('POST', '/api/requests/' + rid + '/chat', { text: v }).then(function(){ chat.busy = false; return chatLoad(); })
+      .catch(function(e){ chat.busy = false; var x = $('#chatText'); if (x && !x.value) x.value = v; toast(e.message); });
   },
   task: function(el){ var r = find(db.tasks || [], el.dataset.id); if (r) taskDetail(r); },
   getLoc: function(){
@@ -2085,7 +2160,7 @@ var actions = {
     var uid = !st && el.dataset.uid;
     if (uid) { setTab('team'); return void refresh().then(function(){ var u = find(db.users, uid); if (u) userForm(u); }).catch(function(){}); }
     setTab('req'); if (st) refresh().catch(function(){});
-    if (rid) refresh().then(function(){ var r = st ? find(db.tasks || [], rid) : find(db.requests, rid); if (r) (st ? taskDetail : reqDetail)(r); }).catch(function(){});
+    if (rid) refresh().then(function(){ var tk = st && find(db.tasks || [], rid), r = tk || find(db.requests, rid); if (r) { (tk ? taskDetail : st ? myReqDetail : reqDetail)(r); if (el.dataset.nt === 'req_msg') { var m = $('.chat'); if (m) m.scrollIntoView({ block: 'end' }); } } }).catch(function(){});
   },
   openObj: function(el){ ui.wpAll = false; ui.obj = el.dataset.id === 'none' ? 'none' : Number(el.dataset.id); render(); window.scrollTo(0, 0); },
   closeObj: function(){ ui.obj = null; render(); window.scrollTo(0, 0); },
@@ -2133,7 +2208,7 @@ var actions = {
     var rid = Number(el.dataset.rid) || 0, id = el.dataset.id, b = {}, noR = $('#fNoRcpt').checked;
     if (rid) {
       var r = findReq(rid); if (!r) return;
-      b.request_id = rid; b.object_id = r.object_id; b.name = r.item; b.qty = r.qty || ''; b.part = r.part || '';
+      b.request_id = rid; b.object_id = r.object_id; b.name = r.item; b.qty = $('#fQty').value.trim() || r.qty || ''; b.part = r.part || '';
     } else {
       b.object_id = Number($('#fObj').value) || 0; b.name = $('#fName').value.trim(); b.qty = $('#fQty').value.trim(); b.date = $('#fDate').value || today(); b.part = $('#fPart').value.trim();
       if (!b.object_id) return toast(t('pick_obj'));
@@ -2197,7 +2272,7 @@ var actions = {
   },
   buyReq: function(el){
     var r = findReq(el.dataset.id); if (!r) return;
-    expForm(null, { object_id: r.object_id, name: r.item, qty: r.qty, part: r.part, buy_from: r.buy_from, request_id: r.id });
+    expForm(null, { object_id: r.object_id, object: r.object, name: r.item, qty: r.qty, part: r.part, buy_from: r.buy_from, request_id: r.id });
   },
   delReq: function(el){
     if (!confirm(t('req_del_q'))) return;
@@ -2361,7 +2436,7 @@ document.addEventListener('click', function(ev){
   if (el0 === $('#back')) return closeSheet();
   var lg = el0.closest('[data-lang]'); if (lg) { closeLangDD(); return setLang(lg.dataset.lang); }
   if (!el0.closest('.langdd')) closeLangDD();
-  var rr = el0.closest('[data-role]'); if (rr) { regRole = rr.dataset.role; renderRegRoles(); return; }
+  var rr = el0.closest('[data-role]'); if (rr) { regRole = rr.dataset.role; closeLangDD(); renderRegRoles(); return; }
   var ths = el0.closest('[data-theme-set]'); if (ths) return applyTheme(ths.dataset.themeSet);
   var el = el0.closest('[data-act]');
   if (el && actions[el.dataset.act]) return actions[el.dataset.act](el);
@@ -2383,6 +2458,7 @@ document.addEventListener('change', function(ev){
   }
 });
 document.addEventListener('input', function(ev){
+  if (ev.target.id === 'chatText') { ev.target.style.height = 'auto'; ev.target.style.height = Math.min(120, ev.target.scrollHeight + 2) + 'px'; }
   if (ev.target.id === 'q') { ui.q = ev.target.value; var pos = ev.target.selectionStart; render(); var q = $('#q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch(e){} }
 });
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeSheet(); closeLangDD(); } });
@@ -2401,5 +2477,3 @@ if (token) refresh().then(enter).catch(function(){ logout(); });
 <script>if ('serviceWorker' in navigator) window.addEventListener('load', function(){ try { navigator.serviceWorker.register('/sw.js').catch(function(){}); } catch(e) {} });</script>
 </body>
 </html>
-
-
