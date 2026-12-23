@@ -46,6 +46,7 @@ const M = {
   workname:  { uz: 'Ish nomini yozing', ru: 'Укажите название работы', en: 'Enter the job name' },
   workpct:   { uz: "Foiz 0 dan 100 gacha bo'lsin", ru: 'Процент должен быть от 0 до 100', en: 'Percent must be from 0 to 100' },
   login:     { uz: "Login 3-40 belgi: faqat lotin yoki faqat kirill harflari, raqam, nuqta yoki pastki chiziq", ru: 'Логин 3-40 символов: только латиница или только кириллица, цифры, точка или нижнее подчёркивание', en: 'Login: 3-40 characters, only Latin or only Cyrillic letters, digits, dot or underscore' },
+  msgempty:  { uz: 'Xabar yozing', ru: 'Напишите сообщение', en: 'Write a message' },
   objnot:    { uz: 'Boshliq sizni bu obyektga biriktirmagan', ru: 'Руководитель не прикрепил вас к этому объекту', en: 'You are not assigned to this object' },
   regprof:   { uz: 'Kasbingizni yozing', ru: 'Укажите вашу профессию', en: 'Enter your profession' },
   fullname:  { uz: 'Ism familiyani yozing', ru: 'Введите имя и фамилию', en: 'Enter full name' },
@@ -131,7 +132,7 @@ const safeEq = (a, b) => crypto.timingSafeEqual(
   crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
 
 /* ---------- Yordamchilar ---------- */
-const ROLES = ['boss', 'foreman', 'worker'];
+const ROLES = ['boss', 'foreman', 'worker', 'supply'];
 /* Login: faqat lotin yoki faqat kirill harflari (aralash emas, chunki lotin "a" bilan kirill "а" bir xil ko'rinib adashtiradi), raqam, nuqta, chiziq */
 const LOGIN_RE = /^[\p{Script=Latin}\p{Script=Cyrillic}0-9._-]{3,40}$/u;
 const normLogin = v => String(v == null ? '' : v).trim().normalize('NFKC').toLowerCase().slice(0, 40);
@@ -533,6 +534,9 @@ async function init() {
       firm_id INT REFERENCES firms(id), title TEXT NOT NULL, who TEXT NOT NULL, amount BIGINT NOT NULL, date DATE NOT NULL, note TEXT DEFAULT '',
       by_user INT REFERENCES users(id) ON DELETE SET NULL, created_at TIMESTAMPTZ DEFAULT now());
   `);
+  /* Har bir zayavkaning o'z chati */
+  await pool.query('CREATE TABLE IF NOT EXISTS req_msgs(id SERIAL PRIMARY KEY, request_id INT NOT NULL REFERENCES requests(id) ON DELETE CASCADE, user_id INT REFERENCES users(id) ON DELETE SET NULL, text TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())');
+  await pool.query('CREATE INDEX IF NOT EXISTS req_msgs_idx ON req_msgs(request_id, id)');
   /* Prorab/brigadir qaysi obyektlarda ishlashini boshliq biriktiradi */
   await pool.query('CREATE TABLE IF NOT EXISTS user_objects(user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, object_id INT NOT NULL REFERENCES objects(id) ON DELETE CASCADE, PRIMARY KEY(user_id, object_id))');
   await pool.query('CREATE INDEX IF NOT EXISTS work_pay_obj_idx ON work_pay(object_id)').catch(() => {});
@@ -638,7 +642,7 @@ app.post('/api/register', wrap(async (req, res) => {
   for (const c of codes) if (safeEq(given, c.reg_code.toLowerCase())) firmId = c.id;
   if (!firmId) { strike(ip); return bad(req, res, 'regcode'); }
   const login = normLogin(b.login), name = str(b.full_name, 80), pass = String(b.password || '');
-  const role = b.role === 'foreman' ? 'foreman' : (b.role === 'worker' || b.role === 'other') ? 'worker' : '';
+  const role = b.role === 'foreman' ? 'foreman' : b.role === 'supply' ? 'supply' : (b.role === 'worker' || b.role === 'other') ? 'worker' : '';
   if (!role) return bad(req, res, 'regrole');
   /* "Boshqa": o'z kasbini o'zi yozadi (usta, haydovchi, omborchi...). Huquqi brigadirniki bilan bir xil: faqat zayavka yuboradi */
   const prof = b.role === 'other' ? str(b.profession, 40) : '';
@@ -654,7 +658,7 @@ app.post('/api/register', wrap(async (req, res) => {
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
   regs.get(ip).n++;
   const nf = (await pool.query('SELECT id,name FROM firms WHERE id=$1', [firmId])).rows[0];
-  await notify(await bossIds(), 'user_new', { uid: u.id, fid: firmId, firm: await firmTag(nf), by: name });
+  await notify(await bossIds(), 'user_new', { uid: u.id, fid: firmId, firm: await firmTag(nf), by: name, sup: role === 'supply' });
   res.json({ token: sign(u.id), user: pub(u) });
 }));
 
@@ -711,9 +715,13 @@ const NT = {
     uz: d => `\u{1F6D2} Sizga topshiriq: sotib olib bering\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}` + (d.from ? `\n\u{1F3EA} Qayerdan: ${d.from}` : '') + (d.use ? `\n\u{1F4AC} ${d.use}` : ''),
     ru: d => `\u{1F6D2} Вам поручение: купите\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}` + (d.from ? `\n\u{1F3EA} Где: ${d.from}` : '') + (d.use ? `\n\u{1F4AC} ${d.use}` : '')
   },
+  req_msg: {
+    uz: d => `\u{1F4AC} ${d.by}: ${d.text}\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}`,
+    ru: d => `\u{1F4AC} ${d.by}: ${d.text}\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}`
+  },
   user_new: {
-    uz: d => `\u{1F464} Yangi xodim: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + `\nQaysi obyektda ishlashini belgilang`,
-    ru: d => `\u{1F464} Новый сотрудник: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + `\nУкажите, на каком объекте он работает`
+    uz: d => `\u{1F464} Yangi xodim: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nSnabjeniye' : `\nQaysi obyektda ishlashini belgilang`),
+    ru: d => `\u{1F464} Новый сотрудник: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nСнабжение' : `\nУкажите, на каком объекте он работает`)
   },
   obj_assign: {
     uz: d => `\u{1F3D7} Siz obyektga biriktirildingiz: ${d.object}`,
@@ -751,7 +759,7 @@ async function tgPush(uids, type, data) {
 }
 const bossIds = async (except) => (await pool.query("SELECT id FROM users WHERE role='boss' AND active")).rows.map(r => r.id).filter(id => id !== except);
 async function notifList(me) {
-  const uid = me.id, f = me.role === 'boss' ? '' : " AND type IN ('req_assign','obj_assign')";
+  const uid = me.id, f = me.role === 'boss' ? '' : " AND type IN ('req_assign','obj_assign','req_msg')";
   const r = await pool.query('SELECT id,type,data,seen,extract(epoch from created_at)*1000 AS ts FROM notifications WHERE user_id=$1' + f + ' ORDER BY id DESC LIMIT 40', [uid]);
   const c = await pool.query('SELECT count(*)::int AS n FROM notifications WHERE user_id=$1 AND NOT seen' + f, [uid]);
   return { unread: c.rows[0].n, items: r.rows.map(x => { let d = {}; try { d = JSON.parse(x.data); } catch (e) {} return { id: x.id, type: x.type, data: d, seen: x.seen, ts: Number(x.ts) }; }) };
@@ -768,6 +776,12 @@ async function setUserObjs(uid, fid, ids, by) {
   const add = list.filter(o => !had.includes(o.id));
   if (add.length) await notify([uid], 'obj_assign', { object: add.map(o => o.name).join(', '), by });
 }
+/* Zayavkalarga xabarlar sonini qo'shadi */
+async function withMsgs(list, fid) {
+  if (!list.length) return;
+  const c = (await pool.query('SELECT m.request_id, COUNT(*)::int AS n FROM req_msgs m JOIN requests r ON r.id=m.request_id JOIN objects o ON o.id=r.object_id WHERE o.firm_id=$1 GROUP BY m.request_id', [fid])).rows;
+  list.forEach(r => { const x = c.find(y => y.request_id === r.id); r.msgs = x ? x.n : 0; });
+}
 app.get('/api/data', wrap(async (req, res) => {
   const me = req.user, boss = isMgr(me), L = langHdr(req);
   if (L && L !== me.lang) await pool.query('UPDATE users SET lang=$1 WHERE id=$2', [L, me.id]);
@@ -783,6 +797,7 @@ app.get('/api/data', wrap(async (req, res) => {
     /* Prorab va brigadir: faqat obyekt nomlari, o'zi yuborgan zayavkalar va unga topshirilgan xaridlar. Summa va holat yo'q */
     const mineReq = await q(REQ_SQL_OWN + ' WHERE o.firm_id=$1 AND r.user_id=$2 ORDER BY r.id DESC LIMIT 200', [fid, me.id]);
     const tasks = await q(REQ_SQL_TASK + " WHERE o.firm_id=$1 AND r.buyer_id=$2 AND r.status='approved' ORDER BY r.id DESC LIMIT 100", [fid, me.id]);
+    await withMsgs(mineReq, fid); await withMsgs(tasks, fid);
     const my = await userObjs(me.id, fid);
     return res.json({ me: pub(me), app: APP_NAME, app_custom: APP_CUSTOM, firm: req.firm.name, firm_id: req.fid,
       objects: ob.filter(o => my.includes(o.id)).map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), orphan: null,
@@ -792,6 +807,7 @@ app.get('/api/data', wrap(async (req, res) => {
   const ag = await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses WHERE firm_id=$1 GROUP BY object_id', [fid]);
   const w = await pool.query('SELECT id,name,note,pct,object_id,part FROM works WHERE firm_id=$1 ORDER BY id', [fid]);
   const rq = await pool.query(REQ_SQL + ' WHERE o.firm_id=$1 ORDER BY r.id DESC LIMIT 500', [fid]);
+  await withMsgs(rq.rows, fid);
   const sum = (oid) => { const a = ag.rows.find(x => (x.object_id == null ? null : Number(x.object_id)) === oid); return { spent: a ? a.s : 0, exp_n: a ? a.n : 0 }; };
   const jobs = (oid) => { const l = w.rows.filter(x => (x.object_id == null ? null : Number(x.object_id)) === oid); return { works_n: l.length, pct: l.length ? Math.round(l.reduce((a, x) => a + x.pct, 0) / l.length) : 0 }; };
   const objects = ob.map(o => { const pp = partsOf(o); return Object.assign({ id: o.id, name: o.name, note: o.note, address: o.address || '', lat: o.lat == null ? null : Number(o.lat), lng: o.lng == null ? null : Number(o.lng), parts: pp.all, parts_def: pp.defs }, sum(o.id), jobs(o.id),
@@ -936,7 +952,8 @@ app.post('/api/expenses', wrap(async (req, res) => {
     if (b.lat === null && !b.address) return bad(req, res, 'buyloc');
     if (!b.photo) return bad(req, res, 'buygoods');
     if (!b.receipt && !b.noReceipt) return bad(req, res, 'buyrcpt');
-    b.name = rq.item; b.qty = rq.qty; b.part = rq.part || '';
+    /* Do'konda boshqa o'lcham bo'lsa, xaridor aslida olingan miqdorni yozadi; boshliqqa ikkalasi ham ko'rinadi */
+    b.name = rq.item; b.qty = b.qty || rq.qty; b.part = rq.part || '';
   }
   const ob = await objExists(oid, req.fid); if (!ob) return bad(req, res, 'objreq');
   const r = await pool.query('INSERT INTO expenses(name,qty,sum,date,note,photo,receipt,no_receipt,part,user_id,object_id,shop,address,lat,lng,firm_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id',
@@ -944,7 +961,7 @@ app.post('/api/expenses', wrap(async (req, res) => {
   const id = r.rows[0].id;
   if (rq) {
     await pool.query("UPDATE requests SET status='bought', expense_id=$1 WHERE id=$2 AND status='approved'", [id, rq.id]);
-    await notify(await bossIds(req.user.id), 'req_bought', { rid: rq.id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part: rq.part || '', item: rq.item, qty: rq.qty, by: req.user.full_name, shop: b.shop, sum: String(b.sum).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
+    await notify(await bossIds(req.user.id), 'req_bought', { rid: rq.id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part: rq.part || '', item: rq.item, qty: rq.qty && b.qty !== rq.qty ? rq.qty + ' \u2192 ' + b.qty : b.qty, by: req.user.full_name, shop: b.shop, sum: String(b.sum).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') });
   }
   res.json({ id });
 }));
@@ -1000,7 +1017,7 @@ app.delete('/api/works/:id', need('boss'), wrap(async (req, res) => {
 }));
 
 /* Zayavkalar: prorab va brigadir yuboradi (obyekt, uning qayeri va nimaga kerakligi bilan). Qabul qiladi, rad etadi va xaridorni tanlaydi faqat boshliq */
-app.post('/api/requests', need('foreman', 'worker'), wrap(async (req, res) => {
+app.post('/api/requests', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
   const b = req.body || {}, item = str(b.item, 100), qty = str(b.qty, 30), note = str(b.note, 300), part = str(b.part, 60);
   if (!item) return bad(req, res, 'reqitem');
   const ob = await objExists(b.object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
@@ -1040,6 +1057,30 @@ app.put('/api/requests/:id/decide', need('boss'), wrap(async (req, res) => {
   }
   await ntf(buyer.id);
   res.json({ ok: true });
+}));
+/* ---------- Zayavka chati: faqat zayavka egasi, tanlangan xaridor va boshliq ---------- */
+async function chatReq(req, res) {
+  const r = (await pool.query('SELECT r.id, r.user_id, r.buyer_id, r.item, r.qty, r.part, o.name AS object FROM requests r JOIN objects o ON o.id=r.object_id WHERE r.id=$1 AND o.firm_id=$2', [Number(req.params.id) || 0, req.fid])).rows[0];
+  if (!r || (!isMgr(req.user) && r.user_id !== req.user.id && r.buyer_id !== req.user.id)) { fail(req, res, 404, 'notfound'); return null; }
+  return r;
+}
+const msgMark = rid => '{"rid":' + rid + ',%';
+app.get('/api/requests/:id/chat', wrap(async (req, res) => {
+  const r = await chatReq(req, res); if (!r) return;
+  const m = (await pool.query('SELECT m.id, m.user_id, m.text, extract(epoch from m.created_at)*1000 AS ts, u.full_name AS by, u.role, u.profession FROM req_msgs m LEFT JOIN users u ON u.id=m.user_id WHERE m.request_id=$1 ORDER BY m.id DESC LIMIT 300', [r.id])).rows.reverse();
+  await pool.query("UPDATE notifications SET seen=TRUE WHERE user_id=$1 AND type='req_msg' AND data LIKE $2 AND NOT seen", [req.user.id, msgMark(r.id)]);
+  res.set('Cache-Control', 'no-store');
+  res.json({ items: m.map(x => ({ id: x.id, mine: x.user_id === req.user.id, by: x.by || '', role: x.role || '', profession: x.profession || '', text: x.text, ts: Number(x.ts) })) });
+}));
+app.post('/api/requests/:id/chat', wrap(async (req, res) => {
+  const r = await chatReq(req, res); if (!r) return;
+  const text = String((req.body || {}).text || '').trim().slice(0, 1000); if (!text) return bad(req, res, 'msgempty');
+  const id = (await pool.query('INSERT INTO req_msgs(request_id,user_id,text) VALUES($1,$2,$3) RETURNING id', [r.id, req.user.id, text])).rows[0].id;
+  const to = [...new Set([...(await bossIds()), r.user_id, r.buyer_id])].filter(x => x && x !== req.user.id);
+  /* Bitta zayavka bo'yicha qo'ng'iroqchada bitta (oxirgi) xabar turadi, ro'yxat to'lib ketmaydi */
+  for (const u of to) await pool.query("DELETE FROM notifications WHERE user_id=$1 AND type='req_msg' AND data LIKE $2", [u, msgMark(r.id)]);
+  await notify(to, 'req_msg', { rid: r.id, fid: req.fid, object: r.object, part: r.part || '', item: r.item, qty: r.qty, by: req.user.full_name, text: text.length > 200 ? text.slice(0, 200) + '\u2026' : text });
+  res.json({ id });
 }));
 app.delete('/api/requests/:id', need('boss'), wrap(async (req, res) => {
   const r = (await pool.query('SELECT r.id FROM requests r JOIN objects o ON o.id=r.object_id WHERE r.id=$1 AND o.firm_id=$2', [Number(req.params.id) || 0, req.fid])).rows[0];
