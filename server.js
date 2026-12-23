@@ -1040,11 +1040,11 @@ app.post('/api/requests', need('foreman', 'worker', 'supply'), wrap(async (req, 
   await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part, item, qty, use: note, by: req.user.full_name });
   res.json({ id: r.rows[0].id });
 }));
-/* Xaridor: boshliqning o'zi yoki shu firmaning faol prorab/brigadiri */
+/* Xaridor: boshliqning o'zi, snabjeniye yoki "boshqa" kasbdagi xodim. Prorab va brigadir faqat zayavka yuboradi */
 const buyerOk = async (id, req) => {
   id = Number(id) || 0; if (!id) return null;
   if (id === req.user.id) return { id, full_name: req.user.full_name };
-  return (await pool.query("SELECT id,full_name FROM users WHERE id=$1 AND active AND role<>'boss' AND firm_id=$2", [id, req.fid])).rows[0] || null;
+  return (await pool.query("SELECT id,full_name FROM users WHERE id=$1 AND active AND (role='supply' OR (role='worker' AND profession<>'')) AND firm_id=$2", [id, req.fid])).rows[0] || null;
 };
 app.put('/api/requests/:id/decide', need('boss'), wrap(async (req, res) => {
   const id = Number(req.params.id) || 0, b = req.body || {};
