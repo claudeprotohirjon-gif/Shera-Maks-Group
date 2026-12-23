@@ -599,6 +599,14 @@ async function init() {
 const app = express();
 app.set('trust proxy', true);
 app.use(express.json({ limit: '3mb' }));
+/* Jonli yangilanish: biror narsa o'zgarsa raqam oshadi, ochiq turgan ilovalar buni ko'rib o'zi yangilanadi */
+let REV = 0; const BOOT = Date.now().toString(36), curRev = () => BOOT + '-' + REV;
+const APP_VER = (() => { try { return crypto.createHash('sha1').update(require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 12); } catch (e) { return BOOT; } })();
+app.use((req, res, next) => {
+  const p = req.path;
+  if (req.method !== 'GET' && p.startsWith('/api/') && p !== '/api/login' && p !== '/api/notifs/read') res.on('finish', () => { if (res.statusCode < 400) REV++; });
+  next();
+});
 /* Manifest: ilova nomi tilga qarab (?lang=ru). Telefon bosh ekraniga qo'yilganda shu nom chiqadi */
 app.get('/manifest.webmanifest', (req, res, next) => {
   try {
@@ -827,7 +835,11 @@ app.get('/api/data', wrap(async (req, res) => {
   res.json(out);
 }));
 
-app.get('/api/notifs', wrap(async (req, res) => { res.set('Cache-Control', 'no-store'); res.json(await notifList(req.user)); }));
+app.get('/api/notifs', wrap(async (req, res) => { res.set('Cache-Control', 'no-store');
+  const rev = curRev();
+  if (req.query.rev === rev) return res.json({ rev, ver: APP_VER, same: true });
+  res.json(Object.assign({ rev, ver: APP_VER }, await notifList(req.user)));
+}));
 app.post('/api/notifs/read', wrap(async (req, res) => {
   await pool.query('UPDATE notifications SET seen=TRUE WHERE user_id=$1 AND NOT seen', [req.user.id]); res.json({ ok: true });
 }));
