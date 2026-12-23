@@ -708,7 +708,7 @@ uz: {
   lang_aria: "Tilni tanlash",
   boss_name: "Boshliq",
   app_name: "Stroygram",
-  role_supply: "Snabjeniye", u_supply: "Hamma obyekt uchun xarid qiladi", sup_none_t: "Hozircha topshiriq yo'q", sup_none_d: "Boshliq xarid topshirsa, shu yerda chiqadi va xabar keladi.",
+  no_supply: "Ro'yxatda snabjeniye yo'q. Xodimlar bo'limida qo'shing yoki darajasini Snabjeniye qiling.", role_supply: "Snabjeniye", u_supply: "Hamma obyekt uchun xarid qiladi", sup_none_t: "Hozircha topshiriq yo'q", sup_none_d: "Boshliq xarid topshirsa, shu yerda chiqadi va xabar keladi.",
   chat_t: "Shu zayavka bo'yicha chat", chat_n: "{n} ta xabar", chat_new: "Yangi xabar", chat_ph: "Xabar yozing", chat_send: "Yuborish", chat_none: "Hali xabar yo'q. Savol bo'lsa, shu yerga yozing.", chat_load: "Yuklanmoqda...",
   n_req_msg: "\u{1F4AC} {by}: {text}\n{item}, {object}", n_user_new_s: "Yangi xodim: {by} (snabjeniye)", buy_qty: "Aslida qancha olindi",
   my_objs: "Siz ishlaydigan obyekt", no_objs_t: "Sizga hali obyekt biriktirilmagan", no_objs_d: "Boshliq sizni obyektga biriktirsa, xabar keladi va zayavka yubora olasiz.",
@@ -948,7 +948,7 @@ ru: {
   lang_aria: "Выбор языка",
   boss_name: "Руководитель",
   app_name: "Стройграм",
-  role_supply: "Снабжение", u_supply: "Закупает для всех объектов", sup_none_t: "Пока нет поручений", sup_none_d: "Когда руководитель поручит покупку, она появится здесь и придёт уведомление.",
+  no_supply: "В списке нет снабжения. Добавьте в разделе сотрудников или смените роль на «Снабжение».", role_supply: "Снабжение", u_supply: "Закупает для всех объектов", sup_none_t: "Пока нет поручений", sup_none_d: "Когда руководитель поручит покупку, она появится здесь и придёт уведомление.",
   chat_t: "Чат по этой заявке", chat_n: "Сообщений: {n}", chat_new: "Новое сообщение", chat_ph: "Напишите сообщение", chat_send: "Отправить", chat_none: "Сообщений пока нет. Есть вопрос, напишите здесь.", chat_load: "Загрузка...",
   n_req_msg: "\u{1F4AC} {by}: {text}\n{item}, {object}", n_user_new_s: "Новый сотрудник: {by} (снабжение)", buy_qty: "Сколько куплено на самом деле",
   my_objs: "Ваш объект", no_objs_t: "Вам ещё не назначен объект", no_objs_d: "Когда руководитель прикрепит вас к объекту, придёт уведомление и вы сможете отправлять заявки.",
@@ -1249,22 +1249,32 @@ function updateBell(){
   var b = reqBadgeN(), rb = $('#reqBadge'); rb.textContent = b > 99 ? '99+' : b; rb.classList.toggle('hide', !b || !db.me);
 }
 var pollTimer = null;
-function startPolling(){ stopPolling(); pollTimer = setInterval(pollNotifs, 25000); }
+/* Jonli yangilanish: har 5 soniyada server raqami tekshiriladi, o'zgargan bo'lsa ma'lumot o'zi yangilanadi */
+var live = { rev: '', ver: '', wait: false };
+function startPolling(){ stopPolling(); pollTimer = setInterval(pollNotifs, 5000); live.rev = ''; }
 function stopPolling(){ if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+function typing(){ var a = document.activeElement; return !!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('#view')); }
 function silentRefresh(){
-  var tag = ((document.activeElement && document.activeElement.tagName) || '');
-  var busy = $('#back').classList.contains('open') || /INPUT|TEXTAREA|SELECT/.test(tag);
-  return api('GET', '/api/data').then(function(d){ setDb(d); updateBell(); if (!busy) render(); });
+  /* Ochiq oyna (#sheet) alohida turadi, uning ortidagi ro'yxatni yangilash unga xalaqit bermaydi */
+  return api('GET', '/api/data').then(function(d){ setDb(d); updateBell(); if (!typing()) render(); });
 }
 function pollNotifs(){
-  if (!token || !db.me || document.hidden) return;
-  api('GET', '/api/notifs').then(function(n){
-    var more = n.unread > db.notifs.unread;
+  if (!token || !db.me || document.hidden || live.wait) return;
+  live.wait = true;
+  api('GET', '/api/notifs?rev=' + encodeURIComponent(live.rev)).then(function(n){
+    if (n.ver) {
+      if (!live.ver) live.ver = n.ver;
+      /* Serverga yangi versiya qo'yilgan: hech narsa yozilmayotgan bo'lsa, sahifa o'zi qayta ochiladi */
+      else if (live.ver !== n.ver && !typing() && !$('#back').classList.contains('open')) return void location.reload();
+    }
+    if (n.same || typing()) return;
+    if (n.unread > db.notifs.unread) haptic();
     db.notifs = n; updateBell();
-    if (more) { haptic(); silentRefresh().catch(function(){}); }
-  }).catch(function(){});
+    return silentRefresh().then(function(){ live.rev = n.rev; });
+  }).catch(function(){}).then(function(){ live.wait = false; });
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) pollNotifs(); });
+['focus', 'pageshow', 'online'].forEach(function(e){ window.addEventListener(e, function(){ pollNotifs(); }); });
 function notifText(n){
   var d = n.data || {};
   var s = t('n_' + n.type + (d.sup ? '_s' : ''), { text: d.text || '', by: d.by || '', object: (d.object || '') + (d.part ? ' \u2192 ' + d.part : '') + (d.firm ? ' \u2022 ' + d.firm : ''), item: itemQty(d), sum: d.sum || '', shop: d.shop || '' });
@@ -1737,13 +1747,14 @@ function reqForm(oid){
 function buyerOptions(sel){
   var me = db.me, h = '<option value="">' + esc(t('req_buyer_pick')) + '</option><option value="' + me.id + '"' + (String(sel) === String(me.id) ? ' selected' : '') + '>' + esc(t('req_buyer_me')) + '</option>';
   /* Snabjeniye ro'yxat boshida; u bitta bo'lsa, o'zi tanlanib turadi */
-  var l = (db.users || []).filter(function(u){ return u.role !== 'boss' && u.active; }), sp = l.filter(function(u){ return u.role === 'supply'; });
+  var l = (db.users || []).filter(function(u){ return u.active && (u.role === 'supply' || (u.role === 'worker' && u.profession)); }), sp = l.filter(function(u){ return u.role === 'supply'; });
   if (!sel && sp.length === 1) sel = sp[0].id;
   sp.concat(l.filter(function(u){ return u.role !== 'supply'; })).forEach(function(u){
     h += '<option value="' + u.id + '"' + (String(sel) === String(u.id) ? ' selected' : '') + '>' + esc(dispName(u.full_name)) + ' (' + esc(roleOf(u)) + ')</option>';
   });
   return h;
 }
+function buyerHint(){ return (db.users || []).some(function(u){ return u.active && u.role === 'supply'; }) ? '' : '<p class="hint" style="margin:8px 0 0">' + t('no_supply') + '</p>'; }
 function reqDetail(r){
   var h = '<h3>' + esc(itemQty(r)) + '</h3>';
   h += '<div class="kv"><span>' + t('obj_lbl') + '</span><b style="text-align:right;max-width:65%">' + esc(r.object) + '</b></div>' +
@@ -1759,7 +1770,7 @@ function reqDetail(r){
   if (r.dec_by) h += '<div class="kv"><span>' + t('req_dec_by') + '</span><b>' + esc(dispName(r.dec_by)) + (r.dts ? ', ' + esc(ftime(r.dts)) : '') + '</b></div>';
   if (r.dec_note) h += '<div class="kv"><span>' + t('req_reason') + '</span><b style="text-align:right;max-width:70%">' + esc(r.dec_note) + '</b></div>';
   if (r.status === 'pending') {
-    h += '<div class="f" style="margin-top:14px"><label>' + t('req_buyer') + ' *</label><select id="rBuyer">' + buyerOptions('') + '</select></div>' +
+    h += '<div class="f" style="margin-top:14px"><label>' + t('req_buyer') + ' *</label><select id="rBuyer">' + buyerOptions('') + '</select>' + buyerHint() + '</div>' +
       '<div class="f"><label>' + t('req_from') + '</label><input id="rFrom" maxlength="100" placeholder="' + esc(t('req_from_ph')) + '"></div>' +
       '<textarea class="ta" id="rReason" maxlength="300" placeholder="' + esc(t('req_reason_ph')) + '"></textarea>' +
       '<div class="btns"><button class="btn del" data-act="decide" data-dec="reject" data-id="' + r.id + '">' + t('req_reject') + '</button>' +
