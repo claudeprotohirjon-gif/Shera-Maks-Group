@@ -1058,17 +1058,23 @@ async function sttCall(c, buf, lg) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
   return { status: r.status, text: j ? deepText(j).trim() : '', raw: t.slice(0, 200) };
 }
+/* Xizmat ba'zan turkcha harf bilan yozadi (Üç qop cement): o'zbekcha yozuvga keltiramiz */
+const uzText = s => {
+  const m = { 'ç': 'ch', 'Ç': 'Ch', 'ş': 'sh', 'Ş': 'Sh', 'ğ': "g'", 'Ğ': "G'", 'ö': "o'", 'Ö': "O'", 'ü': 'u', 'Ü': 'U', 'ı': 'i', 'İ': 'I' };
+  return s.normalize('NFC').replace(/[çÇşŞğĞöÖüÜıİ]/g, c => m[c]).replace(/[\u2018\u2019\u02BB\u02BC`]/g, "'").replace(/\b([Cc])ement/g, (x, c) => (c === 'C' ? 'S' : 's') + 'ement');
+};
 const sttUse = new Map();
 app.post('/api/stt', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
   const a = readVoice((req.body || {}).audio); if (!a) return bad(req, res, 'badvoice');
+  const sl = (req.body || {}).lang === 'ru' ? 'ru' : 'uz'; /* gapirish tili: ilova tiliga bog'liq emas */
   const c = await sttConf(); if (!c) return res.json({ text: '', off: true });
   const h = Math.floor(Date.now() / 3600000), u = sttUse.get(req.user.id);
   const n = u && u.h === h ? u.n + 1 : 1; sttUse.set(req.user.id, { h, n });
   if (n > 40) return res.json({ text: '', err: true });
   try {
-    const r = await sttCall(c, Buffer.from(a.slice(a.indexOf(',') + 1), 'base64'), lang(req));
+    const r = await sttCall(c, Buffer.from(a.slice(a.indexOf(',') + 1), 'base64'), sl);
     if (r.status >= 300) { console.error('OVOZ XIZMATI XATOSI:', r.status, r.raw); return res.json({ text: '', err: true }); }
-    res.json({ text: r.text.replace(/\s+/g, ' ').slice(0, 1000) });
+    res.json({ text: (sl === 'uz' ? uzText(r.text) : r.text).replace(/\s+/g, ' ').slice(0, 1000) });
   } catch (e) { console.error('OVOZ XIZMATI XATOSI:', e.message); res.json({ text: '', err: true }); }
 }));
 /* Kalitni faqat boshliq qo'yadi; u bazada turadi va hech kimga qaytarib ko'rsatilmaydi */
