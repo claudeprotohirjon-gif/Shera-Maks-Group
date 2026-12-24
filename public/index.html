@@ -447,6 +447,7 @@ audio{display:block;width:100%}
 .vplay{width:100%;margin:0 0 12px}
 
 .vlangs{margin:0 0 12px}
+.vbox .said{margin:12px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th!=='auto')document.documentElement.setAttribute('data-theme',th==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
 </head>
@@ -1761,10 +1762,65 @@ function voiceLangs(){
   if (!db.stt) return '';
   return '<div class="langs vlangs" role="group">' + [['uz', "O'zbekcha"], ['ru', 'Русский']].map(function(x){ var on = voiceLang() === x[0]; return '<button type="button" data-act="voiceLang" data-l="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>';
 }
+/* Aytilgan gapni bo'laklaydi: nima, qancha, qayerga, nimaga. Aniq bilmasa, tegmaydi: matn to'liq "Nima kerak" da qoladi */
+var SP_N = { 'nol':0,'bir':1,'ikki':2,'uch':3,"to'rt":4,'besh':5,'olti':6,'yetti':7,'sakkiz':8,"to'qqiz":9,"o'n":10,'yigirma':20,"o'ttiz":30,'qirq':40,'ellik':50,'oltmish':60,'yetmish':70,'sakson':80,"to'qson":90,
+  'один':1,'одна':1,'одно':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'полтора':1.5,'полторы':1.5 };
+var SP_M = { 'yuz':100,'ming':1000,'тысяча':1000,'тысячи':1000,'тысяч':1000 };
+var SP_U = [[/^(kg|kilo|kilogramm?|кг|кило|килограмм(а|ов)?)$/,'kg'],[/^(tonna|тонн(а|ы)?)$/,'tonna','т'],[/^(qop|меш(ок|ка|ков))$/,'qop','меш.'],[/^(metr|m|м|метр(а|ов)?)$/,'metr','м'],[/^(kub|kubometr|куб(а|ов)?|кубометр(а|ов)?)$/,'kub','куб'],[/^(kvadrat|квадрат(а|ов)?)$/,'kvadrat','кв. м'],[/^(litr|литр(а|ов)?)$/,'litr','л'],[/^(dona|ta|шт|штук(а|и)?)$/,'ta','шт'],[/^(quti|короб(ка|ки|ок))$/,'quti','кор.'],[/^(pachka|пач(ка|ки|ек))$/,'pachka','пач.'],[/^(rulon|рулон(а|ов)?)$/,'rulon','рул.'],[/^(list|лист(а|ов)?)$/,'list','лист'],[/^(mashina|машин(а|ы)?)$/,'mashina','маш.'],[/^(paddon|поддон(а|ов)?)$/,'paddon','поддон'],[/^(vedro|chelak|вед(ро|ра|ер))$/,'chelak','ведро']];
+var SP_O = { 'birinchi':1,'ikkinchi':2,'uchinchi':3,"to'rtinchi":4,'beshinchi':5,'oltinchi':6,'yettinchi':7,'sakkizinchi':8,"to'qqizinchi":9,"o'ninchi":10,'перв':1,'втор':2,'трет':3,'четв':4,'пят':5,'шест':6,'седьм':7,'восьм':8,'девят':9,'десят':10 };
+var SP_P = /^(devor|tom|poydevor|fundament|pol|podval|hovli|zina|balkon|shift|ustun|krisha|oshxona|hammom|yo'lak|koridor)(lar)?(i|ni|ning|ini|ining|iga|ga|ka|da|ida|dagi|idagi)?$/;
+var SP_X = /^(kerak|kere|kerek|keremas|kerak-da|edi|bo'ladi|bo'lsin|menga|bizga|bizlarga|iltimos|olib|keling|kelinglar|kelin|oling|olinglar|yuboring|yuborvoring|va|нужно|нужен|нужна|нужны|надо|нам|мне|пожалуйста|привезите|купите|на|для)$/;
+function speechParse(src, ru){
+  var W = String(src || '').split(/\s+/).filter(Boolean).map(function(w){ return { o: w.replace(/^[«"(]+|[.,!?;:»")]+$/g, ''), cut: /[.,!?;:]$/.test(w) }; });
+  W.forEach(function(w){ w.k = w.o.toLowerCase(); });
+  function num(k){ var ta = 0, m; if (/^\d+([.,]\d+)?$/.test(k)) return { v: parseFloat(k.replace(',', '.')), d: 1 };
+    if ((m = /^(\d+)(ta|x|х)$/.exec(k))) return { v: +m[1], ta: 1, d: 1 };
+    if (k === 'bitta') return { v: 1, ta: 1 };
+    if (!(k in SP_N) && !(k in SP_M) && /ta$/.test(k)) { ta = 1; k = k.slice(0, -2); }
+    if (k in SP_M) return { v: SP_M[k], mul: 1, ta: ta }; if (k in SP_N) return { v: SP_N[k], ta: ta }; return null; }
+  var i = 0, q = [], fuzzy = false, part = '', note = '', used = {};
+  while (i < W.length) {
+    var n = num(W[i].k); if (!n) { i++; continue; }
+    var a = i, tot = 0, cur = 0, ta = 0, bad = false, prev = null;
+    while (i < W.length && (n = num(W[i].k))) {
+      if (n.mul) { if (n.v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else cur = (cur || 1) * n.v; }
+      else { if (prev && !prev.mul && (n.d || prev.d || prev.v < 10 || (n.v >= 10 && prev.v < 100))) { fuzzy = true; break; } cur += n.v; }
+      prev = n; i++; if (n.ta) { ta = 1; break; } if (W[i - 1].cut) break;
+    }
+    var v = tot + cur, next = W[i] && !W[i - 1].cut ? W[i].k : '';
+    if (!ta && next === 'yarim') { v += 0.5; i++; next = W[i] ? W[i].k : ''; }
+    if (/^(ikki|uch|to'rt|besh|olti|yetti|sakkiz|to'qqiz)lik$/.test(next) || /^\d*(metr|kilo|litr|kg|m|sm|mm|santi|santimetr|millimetr)(li|lik)$/.test(next)) { i++; bad = true; }
+    if (/^(sm|mm|santi|santimetr|millimetr|см|мм|qavat|этаж|марка|marka)/.test(next)) { i++; bad = true; }
+    if (bad) continue;
+    var u = null, ul = 0;
+    SP_U.forEach(function(x){ if (!u && x[0].test(next)) u = x; });
+    if (u) { ul = 1; if (u[1] === 'kvadrat' && W[i + 1] && /^(metr|м|метр)/.test(W[i + 1].k)) ul = 2; }
+    if (!u && !ta) continue;
+    for (var j = a; j < i + ul; j++) used[j] = 1;
+    q.push({ t: String(v).replace('.', ',') + ' ' + (u ? (ru && u[2] ? u[2] : ru && u[1] === 'kg' ? 'кг' : u[1]) : ru ? 'шт' : 'ta') }); i += ul;
+  }
+  var ok = q.filter(function(x){ return x.t; });
+  /* Bir nechta narsa aytilgan bo'lsa ajratmaymiz: adashtirib yubormaslik uchun */
+  if (ok.length > 1 || fuzzy) return { item: String(src).trim(), qty: '', part: '', note: '' };
+  for (i = 0; i < W.length; i++) {
+    if (used[i]) continue; var k = W[i].k, nx = W[i + 1] ? W[i + 1].k : '', f = 0;
+    if (/^qavat/.test(nx) && SP_O[k]) f = SP_O[k];
+    if (/^qavat/.test(nx) && /^\d+-?$/.test(k)) f = parseInt(k, 10);
+    if (/^этаж/.test(nx)) { f = parseInt(k, 10) || 0; Object.keys(SP_O).forEach(function(s){ if (!f && k.indexOf(s) === 0) f = SP_O[s]; }); }
+    if (f) { part = (part ? part + ', ' : '') + (ru || /^этаж/.test(nx) ? f + ' этаж' : f + '-qavat'); used[i] = used[i + 1] = 1; continue; }
+    var m = /^(\d+)-qavat/.exec(k); if (m) { part = m[1] + '-qavat'; used[i] = 1; continue; }
+    if ((m = SP_P.exec(k)) && m[3] && !/^(ni|ini)$/.test(m[3]) && nx !== 'uchun') { part = part ? part + ' ' + m[1] + (m[3].charAt(0) === 'i' ? 'i' : '') : m[1]; used[i] = 1; continue; }
+    if (nx === 'uchun' && !used[i + 1]) { note = W[i].o + ' uchun'; used[i] = used[i + 1] = 1; }
+  }
+  var item = W.filter(function(w, x){ return !used[x] && !SP_X.test(w.k); }).map(function(w){ return w.o; }).join(' ').trim();
+  if (!item) return { item: String(src).trim(), qty: '', part: '', note: '' };
+  function up(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+  return { item: up(item), qty: ok.length ? ok[0].t : '', part: up(part), note: up(note) };
+}
 function voiceView(msg){
   var el = $('#voiceBox'); if (!el) return;
   if (voice.on) el.innerHTML = '<button type="button" class="btn vrec" data-act="voiceStop"><i></i>' + t('voice_stop') + ' <span id="vTime">0:00</span></button><p class="hint">' + t('voice_say') + '</p>';
-  else if (voice.data) el.innerHTML = '<audio controls src="' + voice.url + '"></audio>' + (msg ? '<p class="hint">' + esc(msg) + '</p>' : '') +
+  else if (voice.data) el.innerHTML = '<audio controls src="' + voice.url + '"></audio>' + (voice.said ? '<p class="said">\u00AB' + esc(voice.said) + '\u00BB</p>' : '') + (msg ? '<p class="hint">' + esc(msg) + '</p>' : '') +
     '<div class="btns" style="margin-top:8px"><button type="button" class="btn alt" data-act="voiceDel">' + t('voice_del') + '</button><button type="button" class="btn alt" data-act="voiceRec">' + t('voice_again') + '</button></div>';
   else el.innerHTML = voiceLangs() + '<button type="button" class="btn main vbtn" data-act="voiceRec">\u{1F3A4} ' + t('voice_btn') + '</button><p class="hint">' + (msg ? esc(msg) : t('voice_hint')) + '</p>';
 }
@@ -1807,8 +1863,15 @@ function voiceStop(){
     if (voice.run !== run) return;
     var x = (r.text || '').trim(), it = $('#qItem'), nt = $('#qNote');
     if (!x || !it) return voiceView(t('voice_notext'));
-    if (!it.value.trim()) { it.value = x.length > 100 ? x.slice(0, 99) + '\u2026' : x; if (x.length > 100 && !nt.value.trim()) nt.value = x.slice(0, 300); }
-    else nt.value = (nt.value.trim() ? nt.value.trim() + ' ' : '') + x.slice(0, 300);
+    /* Bo'sh joylargina to'ldiriladi, odam yozgani o'zgarmaydi */
+    var p = speechParse(x, voiceLang() === 'ru'), pt = $('#qPart'), qt = $('#qQty');
+    if (!it.value.trim()) {
+      it.value = p.item.length > 100 ? p.item.slice(0, 99) + '\u2026' : p.item;
+      if (p.qty && !qt.value.trim()) qt.value = p.qty.slice(0, 30);
+      if (p.part && !pt.value.trim()) pt.value = p.part.slice(0, 60);
+      if (!nt.value.trim()) nt.value = p.item.length > 100 ? x.slice(0, 300) : p.note;
+    } else nt.value = (nt.value.trim() ? nt.value.trim() + ' ' : '') + x.slice(0, 300);
+    voice.said = x;
     voiceView(t('voice_text'));
   }).catch(function(){ if (voice.run === run) voiceView(t('voice_notext')); });
 }
