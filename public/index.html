@@ -445,6 +445,8 @@ button,.btn,.chip,.bell,nav button,.fab,.objcard,.item,.langs button,.linkbtn{tr
 @media (prefers-reduced-motion:reduce){.vrec i{animation:none}}
 audio{display:block;width:100%}
 .vplay{width:100%;margin:0 0 12px}
+
+.vlangs{margin:0 0 12px}
 </style>
 <script>try{var th=localStorage.getItem('sm_theme');if(th!=='auto')document.documentElement.setAttribute('data-theme',th==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
 </head>
@@ -1753,12 +1755,18 @@ function voiceFree(){
 }
 function voiceDrop(){ voiceFree(); if (voice.url) URL.revokeObjectURL(voice.url); voice = { on: false, data: '', url: '', run: voice.run + 1 }; }
 function mmss(s){ return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+/* Qaysi tilda gapiradi: odatda o'zbekcha, ilova ruscha bo'lsa ham */
+function voiceLang(){ try { return localStorage.getItem('sm_vlang') === 'ru' ? 'ru' : 'uz'; } catch (e) { return 'uz'; } }
+function voiceLangs(){
+  if (!db.stt) return '';
+  return '<div class="langs vlangs" role="group">' + [['uz', "O'zbekcha"], ['ru', 'Русский']].map(function(x){ var on = voiceLang() === x[0]; return '<button type="button" data-act="voiceLang" data-l="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>';
+}
 function voiceView(msg){
   var el = $('#voiceBox'); if (!el) return;
   if (voice.on) el.innerHTML = '<button type="button" class="btn vrec" data-act="voiceStop"><i></i>' + t('voice_stop') + ' <span id="vTime">0:00</span></button><p class="hint">' + t('voice_say') + '</p>';
   else if (voice.data) el.innerHTML = '<audio controls src="' + voice.url + '"></audio>' + (msg ? '<p class="hint">' + esc(msg) + '</p>' : '') +
     '<div class="btns" style="margin-top:8px"><button type="button" class="btn alt" data-act="voiceDel">' + t('voice_del') + '</button><button type="button" class="btn alt" data-act="voiceRec">' + t('voice_again') + '</button></div>';
-  else el.innerHTML = '<button type="button" class="btn main vbtn" data-act="voiceRec">\u{1F3A4} ' + t('voice_btn') + '</button><p class="hint">' + (msg ? esc(msg) : t('voice_hint')) + '</p>';
+  else el.innerHTML = voiceLangs() + '<button type="button" class="btn main vbtn" data-act="voiceRec">\u{1F3A4} ' + t('voice_btn') + '</button><p class="hint">' + (msg ? esc(msg) : t('voice_hint')) + '</p>';
 }
 function voiceRec(){
   if (voice.on || voice.wait) return;
@@ -1795,7 +1803,7 @@ function voiceStop(){
   voice.data = 'data:audio/wav;base64,' + btoa(s); voice.url = URL.createObjectURL(new Blob([u], { type: 'audio/wav' }));
   if (!db.stt) return voiceView(t('voice_ok'));
   var run = voice.run; voiceView(t('voice_wait'));
-  api('POST', '/api/stt', { audio: voice.data }).then(function(r){
+  api('POST', '/api/stt', { audio: voice.data, lang: voiceLang() }).then(function(r){
     if (voice.run !== run) return;
     var x = (r.text || '').trim(), it = $('#qItem'), nt = $('#qNote');
     if (!x || !it) return voiceView(t('voice_notext'));
@@ -2336,6 +2344,7 @@ var actions = {
     run(api('DELETE', '/api/works/' + el.dataset.id).then(function(){ return done(t('deleted')); }));
   },
   req: function(el){ var r = find(db.requests, el.dataset.id); if (r) reqDetail(r); },
+  voiceLang: function(el){ try { localStorage.setItem('sm_vlang', el.dataset.l); } catch (e) {} voiceView(); },
   voiceRec: voiceRec,
   voiceStop: voiceStop,
   voiceDel: function(){ voiceDrop(); voiceView(); },
