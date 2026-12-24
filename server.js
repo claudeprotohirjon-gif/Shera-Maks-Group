@@ -607,7 +607,30 @@ app.set('trust proxy', true);
 app.use(express.json({ limit: '3mb' }));
 /* Jonli yangilanish: biror narsa o'zgarsa raqam oshadi, ochiq turgan ilovalar buni ko'rib o'zi yangilanadi */
 let REV = 0; const BOOT = Date.now().toString(36), curRev = () => BOOT + '-' + REV;
-const APP_VER = (() => { try { return crypto.createHash('sha1').update(require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 12); } catch (e) { return BOOT; } })();
+const zlib = require('zlib');
+const INDEX = (() => { try { return require('fs').readFileSync(path.join(__dirname, 'public', 'index.html')); } catch (e) { return Buffer.from(''); } })();
+const APP_VER = (() => { const m = /<meta name="build" content="([\w-]+)">/.exec(INDEX.toString('utf8')); if (m) return m[1]; try { return crypto.createHash('sha1').update(INDEX).digest('hex').slice(0, 12); } catch (e) { return BOOT; } })();
+/* Tezlik: sahifa va ma'lumot siqib yuboriladi (hajmi 4-8 barobar kichik) */
+const INDEX_BR = INDEX.length ? zlib.brotliCompressSync(INDEX, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : null, INDEX_GZ = INDEX.length ? zlib.gzipSync(INDEX, { level: 9 }) : null;
+app.get(['/', '/index.html'], (req, res, next) => {
+  if (!INDEX.length) return next();
+  const ae = String(req.headers['accept-encoding'] || ''), tag = '"' + APP_VER + '"';
+  res.set({ 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'Content-Type': 'text/html; charset=utf-8' });
+  if (String(req.headers['if-none-match'] || '').includes(APP_VER)) return res.status(304).end();
+  const enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
+  if (enc) res.set('Content-Encoding', enc);
+  res.end(enc === 'br' ? INDEX_BR : enc ? INDEX_GZ : INDEX);
+});
+app.use('/api', (req, res, next) => {
+  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return next();
+  const json = res.json.bind(res);
+  res.json = o => {
+    const s = JSON.stringify(o); if (!s || s.length < 1400) return json(o);
+    zlib.gzip(s, { level: 5 }, (e, z) => { if (e) return json(o); res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }); res.end(z); });
+    return res;
+  };
+  next();
+});
 app.use((req, res, next) => {
   const p = req.path;
   if (req.method !== 'GET' && p.startsWith('/api/') && p !== '/api/login' && p !== '/api/notifs/read' && p !== '/api/stt') res.on('finish', () => { if (res.statusCode < 400) REV++; });
