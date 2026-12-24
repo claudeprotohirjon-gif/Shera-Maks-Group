@@ -46,6 +46,10 @@ const M = {
   workname:  { uz: 'Ish nomini yozing', ru: 'Укажите название работы', en: 'Enter the job name' },
   workpct:   { uz: "Foiz 0 dan 100 gacha bo'lsin", ru: 'Процент должен быть от 0 до 100', en: 'Percent must be from 0 to 100' },
   login:     { uz: "Login 3-40 belgi: faqat lotin yoki faqat kirill harflari, raqam, nuqta yoki pastki chiziq", ru: 'Логин 3-40 символов: только латиница или только кириллица, цифры, точка или нижнее подчёркивание', en: 'Login: 3-40 characters, only Latin or only Cyrillic letters, digits, dot or underscore' },
+  badvoice:  { uz: "Ovoz yozuvi yaroqsiz yoki juda uzun", ru: 'Запись повреждена или слишком длинная', en: 'Bad or too long recording' },
+  sttkey:    { uz: "Kalit noto'g'ri. Uni kabinetdan qayta nusxalang", ru: 'Неверный ключ. Скопируйте его из кабинета ещё раз', en: 'Wrong key' },
+  sttpay:    { uz: "Xizmat hisobida pul yo'q", ru: 'На счёте сервиса нет средств', en: 'No funds' },
+  sttnet:    { uz: "Ovoz xizmati javob bermadi. Keyinroq urinib ko'ring", ru: 'Сервис распознавания не ответил. Попробуйте позже', en: 'Speech service did not answer' },
   msgempty:  { uz: 'Xabar yozing', ru: 'Напишите сообщение', en: 'Write a message' },
   objnot:    { uz: 'Boshliq sizni bu obyektga biriktirmagan', ru: 'Руководитель не прикрепил вас к этому объекту', en: 'You are not assigned to this object' },
   regprof:   { uz: 'Kasbingizni yozing', ru: 'Укажите вашу профессию', en: 'Enter your profession' },
@@ -553,6 +557,8 @@ async function init() {
     'ALTER TABLE requests ADD COLUMN IF NOT EXISTS buyer_id INT REFERENCES users(id) ON DELETE SET NULL',
     "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS part TEXT DEFAULT ''",
     'ALTER TABLE expenses ADD COLUMN IF NOT EXISTS receipt TEXT',
+    'ALTER TABLE requests ADD COLUMN IF NOT EXISTS voice TEXT',
+    'CREATE TABLE IF NOT EXISTS app_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
     'ALTER TABLE expenses ADD COLUMN IF NOT EXISTS no_receipt BOOLEAN NOT NULL DEFAULT FALSE'
   ]) await pool.query(s);
   /* Eski tartibda ruxsat berilgan zayavkani yuboruvchining o'zi sotib olardi: xaridor o'sha bo'lib qoladi */
@@ -604,7 +610,7 @@ let REV = 0; const BOOT = Date.now().toString(36), curRev = () => BOOT + '-' + R
 const APP_VER = (() => { try { return crypto.createHash('sha1').update(require('fs').readFileSync(path.join(__dirname, 'public', 'index.html'))).digest('hex').slice(0, 12); } catch (e) { return BOOT; } })();
 app.use((req, res, next) => {
   const p = req.path;
-  if (req.method !== 'GET' && p.startsWith('/api/') && p !== '/api/login' && p !== '/api/notifs/read') res.on('finish', () => { if (res.statusCode < 400) REV++; });
+  if (req.method !== 'GET' && p.startsWith('/api/') && p !== '/api/login' && p !== '/api/notifs/read' && p !== '/api/stt') res.on('finish', () => { if (res.statusCode < 400) REV++; });
   next();
 });
 /* Manifest: ilova nomi tilga qarab (?lang=ru). Telefon bosh ekraniga qo'yilganda shu nom chiqadi */
@@ -699,14 +705,14 @@ app.use('/api', wrap(auth));
 const EXP_SQL = `SELECT e.id, e.name, e.qty, e.sum::float8 AS sum, to_char(e.date,'YYYY-MM-DD') AS date, e.note, e.object_id, e.part, e.shop, e.address, e.lat, e.lng,
   (e.photo IS NOT NULL) AS has_photo, (e.receipt IS NOT NULL) AS has_receipt, e.no_receipt, e.user_id, u.full_name AS by, u.position AS by_pos,
   extract(epoch from e.created_at)*1000 AS ts FROM expenses e LEFT JOIN users u ON u.id=e.user_id`;
-const REQ_SQL = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, r.status, r.user_id, r.expense_id, r.buyer_id, r.buy_from,
+const REQ_SQL = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, (r.voice IS NOT NULL) AS has_voice, r.status, r.user_id, r.expense_id, r.buyer_id, r.buy_from,
   u.full_name AS by, u.position AS by_pos, bu.full_name AS buyer, d.full_name AS dec_by, r.dec_note,
   extract(epoch from r.created_at)*1000 AS ts, extract(epoch from r.decided_at)*1000 AS dts
   FROM requests r JOIN objects o ON o.id=r.object_id LEFT JOIN users u ON u.id=r.user_id LEFT JOIN users d ON d.id=r.decided_by LEFT JOIN users bu ON bu.id=r.buyer_id`;
 /* Prorab va brigadir uchun: summa ham, holat ham yo'q */
-const REQ_SQL_OWN = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, extract(epoch from r.created_at)*1000 AS ts
+const REQ_SQL_OWN = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, (r.voice IS NOT NULL) AS has_voice, extract(epoch from r.created_at)*1000 AS ts
   FROM requests r JOIN objects o ON o.id=r.object_id`;
-const REQ_SQL_TASK = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, r.buy_from, extract(epoch from r.decided_at)*1000 AS ts
+const REQ_SQL_TASK = `SELECT r.id, r.object_id, o.name AS object, r.part, r.item, r.qty, r.note, (r.voice IS NOT NULL) AS has_voice, r.buy_from, extract(epoch from r.decided_at)*1000 AS ts
   FROM requests r JOIN objects o ON o.id=r.object_id`;
 
 /* ---------- Bildirishnomalar (ilova ichida + Telegram botga) ---------- */
@@ -809,7 +815,7 @@ app.get('/api/data', wrap(async (req, res) => {
     const my = await userObjs(me.id, fid);
     return res.json({ me: pub(me), app: APP_NAME, app_custom: APP_CUSTOM, firm: req.firm.name, firm_id: req.fid,
       objects: ob.filter(o => my.includes(o.id)).map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), orphan: null,
-      expenses: [], works: [], requests: mineReq, tasks, users: [], notifs: await notifList(me), tg_bot: !!BOT, tg_user: BOT_USER });
+      expenses: [], works: [], requests: mineReq, tasks, users: [], notifs: await notifList(me), tg_bot: !!BOT, tg_user: BOT_USER, stt: !!(await sttConf()) });
   }
   const ex = await pool.query(EXP_SQL + ' WHERE e.firm_id=$1 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [fid]);
   const ag = await pool.query('SELECT object_id, SUM(sum)::float8 AS s, COUNT(*)::int AS n FROM expenses WHERE firm_id=$1 GROUP BY object_id', [fid]);
@@ -831,6 +837,7 @@ app.get('/api/data', wrap(async (req, res) => {
   out.users.forEach(u => { u.objs = uo.filter(x => x.user_id === u.id).map(x => x.object_id); u.firm_id = u.role === 'boss' ? null : fid; });
   out.all_objects = (await pool.query('SELECT id,name,firm_id FROM objects ORDER BY id DESC')).rows;
   out.reg_code = req.firm.reg_code || '';
+  out.stt = ((await sttConf()) || {}).provider || '';
   out.firms = (await pool.query('SELECT id,name FROM firms ORDER BY id')).rows;
   res.json(out);
 }));
@@ -965,7 +972,7 @@ app.post('/api/expenses', wrap(async (req, res) => {
     if (!b.photo) return bad(req, res, 'buygoods');
     if (!b.receipt && !b.noReceipt) return bad(req, res, 'buyrcpt');
     /* Do'konda boshqa o'lcham bo'lsa, xaridor aslida olingan miqdorni yozadi; boshliqqa ikkalasi ham ko'rinadi */
-    b.name = rq.item; b.qty = b.qty || rq.qty; b.part = rq.part || '';
+    b.name = rq.item === VOICE_ONLY ? 'Ovozli zayavka' : rq.item; b.qty = b.qty || rq.qty; b.part = rq.part || '';
   }
   const ob = await objExists(oid, req.fid); if (!ob) return bad(req, res, 'objreq');
   const r = await pool.query('INSERT INTO expenses(name,qty,sum,date,note,photo,receipt,no_receipt,part,user_id,object_id,shop,address,lat,lng,firm_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id',
@@ -1029,14 +1036,72 @@ app.delete('/api/works/:id', need('boss'), wrap(async (req, res) => {
 }));
 
 /* Zayavkalar: prorab va brigadir yuboradi (obyekt, uning qayeri va nimaga kerakligi bilan). Qabul qiladi, rad etadi va xaridorni tanlaydi faqat boshliq */
+/* ---------- Ovozli zayavka ---------- */
+const VOICE_ONLY = '\u{1F3A4}'; /* faqat ovoz yuborilganda nom o'rnida turadi */
+const readVoice = v => !v ? null : (typeof v === 'string' && /^data:audio\/wav;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 2.8e6) ? v : false;
+async function sttConf() {
+  const r = (await pool.query("SELECT v FROM app_settings WHERE k='stt'")).rows[0];
+  try { const c = r && JSON.parse(r.v); return c && c.key ? c : null; } catch (e) { return null; }
+}
+const deepText = o => {
+  if (!o || typeof o !== 'object') return '';
+  for (const k of ['text', 'transcript', 'transcription', 'result']) if (typeof o[k] === 'string') return o[k];
+  for (const k of Object.keys(o)) { const x = deepText(o[k]); if (x) return x; }
+  return '';
+};
+async function sttCall(c, buf, lg) {
+  const f = new FormData(), file = new Blob([buf], { type: 'audio/wav' }), el = c.provider === 'elevenlabs';
+  f.append(el ? 'file' : 'audio', file, 'audio.wav');
+  if (el) { f.append('model_id', 'scribe_v2'); f.append('language_code', lg); f.append('tag_audio_events', 'false'); }
+  const url = el ? 'https://api.elevenlabs.io/v1/speech-to-text' : (process.env.MUXLISA_STT_URL || 'https://service.muxlisa.uz/api/v2/stt');
+  const r = await fetch(url, { method: 'POST', headers: { [el ? 'xi-api-key' : 'x-api-key']: c.key }, body: f, signal: AbortSignal.timeout(30000) });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+  return { status: r.status, text: j ? deepText(j).trim() : '', raw: t.slice(0, 200) };
+}
+const sttUse = new Map();
+app.post('/api/stt', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
+  const a = readVoice((req.body || {}).audio); if (!a) return bad(req, res, 'badvoice');
+  const c = await sttConf(); if (!c) return res.json({ text: '', off: true });
+  const h = Math.floor(Date.now() / 3600000), u = sttUse.get(req.user.id);
+  const n = u && u.h === h ? u.n + 1 : 1; sttUse.set(req.user.id, { h, n });
+  if (n > 40) return res.json({ text: '', err: true });
+  try {
+    const r = await sttCall(c, Buffer.from(a.slice(a.indexOf(',') + 1), 'base64'), lang(req));
+    if (r.status >= 300) { console.error('OVOZ XIZMATI XATOSI:', r.status, r.raw); return res.json({ text: '', err: true }); }
+    res.json({ text: r.text.replace(/\s+/g, ' ').slice(0, 1000) });
+  } catch (e) { console.error('OVOZ XIZMATI XATOSI:', e.message); res.json({ text: '', err: true }); }
+}));
+/* Kalitni faqat boshliq qo'yadi; u bazada turadi va hech kimga qaytarib ko'rsatilmaydi */
+app.put('/api/stt-key', need('boss'), wrap(async (req, res) => {
+  const b = req.body || {}, key = String(b.key || '').trim(), provider = b.provider === 'elevenlabs' ? 'elevenlabs' : 'muxlisa';
+  if (!key) { await pool.query("DELETE FROM app_settings WHERE k='stt'"); return res.json({ ok: true, stt: '' }); }
+  if (key.length > 300 || /[^\x21-\x7e]/.test(key)) return bad(req, res, 'sttkey');
+  const w = Buffer.alloc(44 + 32000); w.write('RIFF', 0); w.writeUInt32LE(36 + 32000, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22);
+  w.writeUInt32LE(16000, 24); w.writeUInt32LE(32000, 28); w.writeUInt16LE(2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(32000, 40);
+  let r; try { r = await sttCall({ provider, key }, w, 'uz'); } catch (e) { return bad(req, res, 'sttnet'); }
+  if (r.status === 401 || r.status === 403) return bad(req, res, 'sttkey');
+  if (r.status === 402) return bad(req, res, 'sttpay');
+  if (r.status === 404 || r.status >= 500) { console.error('OVOZ XIZMATI XATOSI:', r.status, r.raw); return bad(req, res, 'sttnet'); }
+  await pool.query("DELETE FROM app_settings WHERE k='stt'");
+  await pool.query("INSERT INTO app_settings(k,v) VALUES('stt',$1)", [JSON.stringify({ provider, key })]);
+  res.json({ ok: true, stt: provider });
+}));
+app.get('/api/requests/:id/voice', wrap(async (req, res) => {
+  const r = await chatReq(req, res); if (!r) return;
+  const v = ((await pool.query('SELECT voice FROM requests WHERE id=$1', [r.id])).rows[0] || {}).voice;
+  if (!v) return res.status(404).end();
+  res.set('Content-Type', 'audio/wav').set('Cache-Control', 'private, max-age=86400').send(Buffer.from(v.slice(v.indexOf(',') + 1), 'base64'));
+}));
 app.post('/api/requests', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
-  const b = req.body || {}, item = str(b.item, 100), qty = str(b.qty, 30), note = str(b.note, 300), part = str(b.part, 60);
+  const b = req.body || {}, voice = readVoice(b.voice), item = str(b.item, 100) || (voice ? VOICE_ONLY : ''), qty = str(b.qty, 30), note = str(b.note, 300), part = str(b.part, 60);
+  if (voice === false) return bad(req, res, 'badvoice');
   if (!item) return bad(req, res, 'reqitem');
   const ob = await objExists(b.object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
   if (!(await userObjs(req.user.id, req.fid)).includes(ob.id)) return fail(req, res, 403, 'objnot');
-  if (!part) return bad(req, res, 'reqpart');
-  if (!note) return bad(req, res, 'requse');
-  const r = await pool.query('INSERT INTO requests(object_id,part,item,qty,note,user_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id', [ob.id, part, item, qty, note, req.user.id]);
+  /* Ovoz bo'lsa, qayeri va nimagaligini ovozda aytadi */
+  if (!part && !voice) return bad(req, res, 'reqpart');
+  if (!note && !voice) return bad(req, res, 'requse');
+  const r = await pool.query('INSERT INTO requests(object_id,part,item,qty,note,user_id,voice) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [ob.id, part, item, qty, note, req.user.id, voice]);
   await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part, item, qty, use: note, by: req.user.full_name });
   res.json({ id: r.rows[0].id });
 }));
