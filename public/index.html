@@ -1763,16 +1763,18 @@ function voiceLangs(){
   return '<div class="langs vlangs" role="group">' + [['uz', "O'zbekcha"], ['ru', 'Русский']].map(function(x){ var on = voiceLang() === x[0]; return '<button type="button" data-act="voiceLang" data-l="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + x[1] + '</button>'; }).join('') + '</div>';
 }
 /* Aytilgan gapni bo'laklaydi: nima, qancha, qayerga, nimaga. Aniq bilmasa, tegmaydi: matn to'liq "Nima kerak" da qoladi */
-var SP_N = { 'nol':0,'bir':1,'ikki':2,'uch':3,"to'rt":4,'besh':5,'olti':6,'yetti':7,'sakkiz':8,"to'qqiz":9,"o'n":10,'yigirma':20,"o'ttiz":30,'qirq':40,'ellik':50,'oltmish':60,'yetmish':70,'sakson':80,"to'qson":90,
+var SP_N = { 'nol':0,'yarim':0.5,'половина':0.5,'bir':1,'ikki':2,'uch':3,"to'rt":4,'besh':5,'olti':6,'yetti':7,'sakkiz':8,"to'qqiz":9,"o'n":10,'yigirma':20,"o'ttiz":30,'qirq':40,'ellik':50,'oltmish':60,'yetmish':70,'sakson':80,"to'qson":90,
   'один':1,'одна':1,'одно':1,'два':2,'две':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'одиннадцать':11,'двенадцать':12,'тринадцать':13,'четырнадцать':14,'пятнадцать':15,'шестнадцать':16,'семнадцать':17,'восемнадцать':18,'девятнадцать':19,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'двести':200,'триста':300,'четыреста':400,'пятьсот':500,'полтора':1.5,'полторы':1.5 };
+var SP_A = { 'on':"o'n",'tort':"to'rt",'dort':"to'rt","do'rt":"to'rt",'toqqiz':"to'qqiz",'ottiz':"o'ttiz",'otuz':"o'ttiz",'toqson':"to'qson",'alti':'olti','altmish':'oltmish','yeti':'yetti','yedi':'yetti','sakiz':'sakkiz','sekiz':'sakkiz','iki':'ikki','besh':'besh','yirma':'yigirma','igirma':'yigirma','yigrma':'yigirma','kirk':'qirq','elik':'ellik','elli':'ellik','yuzta':'yuzta','kila':'kilo','kilogram':'kilogramm','kop':'qop','qo\'p':'qop','qob':'qop','meshok':'qop','ton':'tonna','metir':'metr','metro':'metr','shtuk':'dona','shtuka':'dona' };
 var SP_M = { 'yuz':100,'ming':1000,'тысяча':1000,'тысячи':1000,'тысяч':1000 };
 var SP_U = [[/^(kg|kilo|kilogramm?|кг|кило|килограмм(а|ов)?)$/,'kg'],[/^(tonna|тонн(а|ы)?)$/,'tonna','т'],[/^(qop|меш(ок|ка|ков))$/,'qop','меш.'],[/^(metr|m|м|метр(а|ов)?)$/,'metr','м'],[/^(kub|kubometr|куб(а|ов)?|кубометр(а|ов)?)$/,'kub','куб'],[/^(kvadrat|квадрат(а|ов)?)$/,'kvadrat','кв. м'],[/^(litr|литр(а|ов)?)$/,'litr','л'],[/^(dona|ta|шт|штук(а|и)?)$/,'ta','шт'],[/^(quti|короб(ка|ки|ок))$/,'quti','кор.'],[/^(pachka|пач(ка|ки|ек))$/,'pachka','пач.'],[/^(rulon|рулон(а|ов)?)$/,'rulon','рул.'],[/^(list|лист(а|ов)?)$/,'list','лист'],[/^(mashina|машин(а|ы)?)$/,'mashina','маш.'],[/^(paddon|поддон(а|ов)?)$/,'paddon','поддон'],[/^(vedro|chelak|вед(ро|ра|ер))$/,'chelak','ведро']];
 var SP_O = { 'birinchi':1,'ikkinchi':2,'uchinchi':3,"to'rtinchi":4,'beshinchi':5,'oltinchi':6,'yettinchi':7,'sakkizinchi':8,"to'qqizinchi":9,"o'ninchi":10,'перв':1,'втор':2,'трет':3,'четв':4,'пят':5,'шест':6,'седьм':7,'восьм':8,'девят':9,'десят':10 };
 var SP_P = /^(devor|tom|poydevor|fundament|pol|podval|hovli|zina|balkon|shift|ustun|krisha|oshxona|hammom|yo'lak|koridor)(lar)?(i|ni|ning|ini|ining|iga|ga|ka|da|ida|dagi|idagi)?$/;
 var SP_X = /^(kerak|kere|kerek|keremas|kerak-da|edi|bo'ladi|bo'lsin|menga|bizga|bizlarga|iltimos|olib|keling|kelinglar|kelin|oling|olinglar|yuboring|yuborvoring|va|нужно|нужен|нужна|нужны|надо|нам|мне|пожалуйста|привезите|купите|на|для)$/;
 function speechParse(src, ru){
-  var W = String(src || '').split(/\s+/).filter(Boolean).map(function(w){ return { o: w.replace(/^[«"(]+|[.,!?;:»")]+$/g, ''), cut: /[.,!?;:]$/.test(w) }; });
-  W.forEach(function(w){ w.k = w.o.toLowerCase(); });
+  /* "5kg", "15qop" ni ajratamiz; tinish belgisi va imlo farqlarini tekislaymiz */
+  var W = String(src || '').replace(/[\u2018\u2019\u02BB\u02BC`]/g, "'").replace(/(^|\s)(\d+(?:[.,]\d+)?)(kg|kilo|kilogramm?|qop|metr|m|tonna|litr|dona|кг|м|шт)(?=$|[\s.,!?])/gi, '$1$2 $3').split(/\s+/).filter(Boolean).map(function(w){ return { o: w.replace(/^[«"(]+|[.,!?;:»")]+$/g, ''), cut: /[.,!?;:]$/.test(w) }; });
+  W.forEach(function(w){ w.k = w.o.toLowerCase(); w.k = SP_A[w.k] || w.k.replace(/^(kilo|kila|kg|kilogramm?|qop|metr|litr|tonna|dona)(si|cha|dan|ni|gina)$/, '$1'); });
   function num(k){ var ta = 0, m; if (/^\d+([.,]\d+)?$/.test(k)) return { v: parseFloat(k.replace(',', '.')), d: 1 };
     if ((m = /^(\d+)(ta|x|х)$/.exec(k))) return { v: +m[1], ta: 1, d: 1 };
     if (k === 'bitta') return { v: 1, ta: 1 };
@@ -1784,7 +1786,7 @@ function speechParse(src, ru){
     var a = i, tot = 0, cur = 0, ta = 0, bad = false, prev = null;
     while (i < W.length && (n = num(W[i].k))) {
       if (n.mul) { if (n.v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else cur = (cur || 1) * n.v; }
-      else { if (prev && !prev.mul && (n.d || prev.d || prev.v < 10 || (n.v >= 10 && prev.v < 100))) { fuzzy = true; break; } cur += n.v; }
+      else { if (prev && n.v !== 0.5 && !prev.mul && (n.d || prev.d || prev.v < 10 || (n.v >= 10 && prev.v < 100))) { fuzzy = true; break; } cur += n.v; }
       prev = n; i++; if (n.ta) { ta = 1; break; } if (W[i - 1].cut) break;
     }
     var v = tot + cur, next = W[i] && !W[i - 1].cut ? W[i].k : '';
@@ -1813,7 +1815,7 @@ function speechParse(src, ru){
     if (nx === 'uchun' && !used[i + 1]) { note = W[i].o + ' uchun'; used[i] = used[i + 1] = 1; }
   }
   var item = W.filter(function(w, x){ return !used[x] && !SP_X.test(w.k); }).map(function(w){ return w.o; }).join(' ').trim();
-  if (!item) return { item: String(src).trim(), qty: '', part: '', note: '' };
+  if (!item && !ok.length && !part && !note) return { item: String(src).trim(), qty: '', part: '', note: '' };
   function up(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
   return { item: up(item), qty: ok.length ? ok[0].t : '', part: up(part), note: up(note) };
 }
@@ -1861,16 +1863,17 @@ function voiceStop(){
   var run = voice.run; voiceView(t('voice_wait'));
   api('POST', '/api/stt', { audio: voice.data, lang: voiceLang() }).then(function(r){
     if (voice.run !== run) return;
-    var x = (r.text || '').trim(), it = $('#qItem'), nt = $('#qNote');
+    var x = (r.text || '').trim(), it = $('#qItem');
     if (!x || !it) return voiceView(t('voice_notext'));
-    /* Bo'sh joylargina to'ldiriladi, odam yozgani o'zgarmaydi */
-    var p = speechParse(x, voiceLang() === 'ru'), pt = $('#qPart'), qt = $('#qQty');
-    if (!it.value.trim()) {
-      it.value = p.item.length > 100 ? p.item.slice(0, 99) + '\u2026' : p.item;
-      if (p.qty && !qt.value.trim()) qt.value = p.qty.slice(0, 30);
-      if (p.part && !pt.value.trim()) pt.value = p.part.slice(0, 60);
-      if (!nt.value.trim()) nt.value = p.item.length > 100 ? x.slice(0, 300) : p.note;
-    } else nt.value = (nt.value.trim() ? nt.value.trim() + ' ' : '') + x.slice(0, 300);
+    /* Oldingi ovozdan tushgan yozuvlar almashadi, odam o'zi yozgani esa o'zgarmaydi */
+    var p = speechParse(x, voiceLang() === 'ru'), au = $('#voiceBox').vauto || {}, nw = {}, put = 0;
+    function free(id){ var v = $(id).value.trim(); return !v || v === au[id]; }
+    function set(id, v, max){ if (!free(id)) return; if (!v && !$(id).value) return; v = v.length > max ? v.slice(0, max - 1) + '\u2026' : v; if (v) put++; $(id).value = v; nw[id] = v; }
+    var own = !free('#qItem');
+    set('#qItem', p.item || (p.qty ? '' : x), 100); set('#qQty', p.qty, 30); set('#qPart', p.part, 60);
+    set('#qNote', p.item.length > 100 ? x : p.note, 300);
+    if (own && !put && !$('#qNote').value.trim()) { $('#qNote').value = x.slice(0, 300); nw['#qNote'] = x.slice(0, 300); }
+    $('#voiceBox').vauto = nw;
     voice.said = x;
     voiceView(t('voice_text'));
   }).catch(function(){ if (voice.run === run) voiceView(t('voice_notext')); });
