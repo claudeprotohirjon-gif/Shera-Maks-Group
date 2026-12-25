@@ -1118,7 +1118,7 @@ const uzText = s => {
   return s.normalize('NFC').replace(/[çÇşŞğĞöÖüÜıİ]/g, c => m[c]).replace(/[\u2018\u2019\u02BB\u02BC`]/g, "'").replace(/\b([Cc])ement/g, (x, c) => (c === 'C' ? 'S' : 's') + 'ement');
 };
 const sttUse = new Map();
-app.post('/api/stt', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
+app.post('/api/stt', need('boss', 'foreman', 'worker', 'supply'), wrap(async (req, res) => {
   const a = readVoice((req.body || {}).audio); if (!a) return bad(req, res, 'badvoice');
   const sl = (req.body || {}).lang === 'ru' ? 'ru' : 'uz'; /* gapirish tili: ilova tiliga bog'liq emas */
   const c = await sttConf(); if (!c) return res.json({ text: '', off: true });
@@ -1152,18 +1152,27 @@ app.get('/api/requests/:id/voice', wrap(async (req, res) => {
   if (!v) return res.status(404).end();
   res.set('Content-Type', 'audio/wav').set('Cache-Control', 'private, max-age=86400').send(Buffer.from(v.slice(v.indexOf(',') + 1), 'base64'));
 }));
-app.post('/api/requests', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
+app.post('/api/requests', need('boss', 'foreman', 'worker', 'supply'), wrap(async (req, res) => {
   const b = req.body || {}, voice = readVoice(b.voice), item = str(b.item, 100) || (voice ? VOICE_ONLY : ''), qty = str(b.qty, 30), note = str(b.note, 300), part = str(b.part, 60);
   if (voice === false) return bad(req, res, 'badvoice');
   if (!item) return bad(req, res, 'reqitem');
   const ob = await objExists(b.object_id, req.fid); if (!ob) return bad(req, res, 'objreq');
-  if (!(await userObjs(req.user.id, req.fid)).includes(ob.id)) return fail(req, res, 403, 'objnot');
+  const mgr = isMgr(req.user);
+  if (!mgr && !(await userObjs(req.user.id, req.fid)).includes(ob.id)) return fail(req, res, 403, 'objnot');
   /* Ovoz bo'lsa, qayeri va nimagaligini ovozda aytadi */
   if (!part && !voice) return bad(req, res, 'reqpart');
   if (!note && !voice) return bad(req, res, 'requse');
+  /* Boshliq o'zi zayavka tashlaganda sotib oluvchini ham tanlasa, ruxsat kutilmaydi: topshiriq darrov boradi */
+  const buyer = mgr && b.buyer_id ? await buyerOk(b.buyer_id, req) : null;
+  if (mgr && b.buyer_id && !buyer) return bad(req, res, 'buyer');
   const r = await pool.query('INSERT INTO requests(object_id,part,item,qty,note,user_id,voice) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [ob.id, part, item, qty, note, req.user.id, voice]);
-  if (b.save_place && part) await addPlace(req.user.id, ob.id, part);
-  await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part, item, qty, use: note, by: req.user.full_name });
+  if (buyer) {
+    await pool.query("UPDATE requests SET status='approved', decided_by=$1, decided_at=now(), buyer_id=$2 WHERE id=$3", [req.user.id, buyer.id, r.rows[0].id]);
+    if (buyer.id !== req.user.id) await notify([buyer.id], 'req_assign', { rid: r.rows[0].id, object: ob.name, part, item, qty, use: note, from: '', by: req.user.full_name });
+    return res.json({ id: r.rows[0].id });
+  }
+  if (!mgr && b.save_place && part) await addPlace(req.user.id, ob.id, part);
+  await notify(await bossIds(req.user.id), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part, item, qty, use: note, by: req.user.full_name });
   res.json({ id: r.rows[0].id });
 }));
 /* Xaridor: boshliqning o'zi, snabjeniye yoki "boshqa" kasbdagi xodim. Prorab va brigadir faqat zayavka yuboradi */
