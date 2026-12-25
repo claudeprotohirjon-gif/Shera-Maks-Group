@@ -559,6 +559,7 @@ async function init() {
     'ALTER TABLE expenses ADD COLUMN IF NOT EXISTS receipt TEXT',
     'ALTER TABLE requests ADD COLUMN IF NOT EXISTS voice TEXT',
     'CREATE TABLE IF NOT EXISTS app_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS user_places(id SERIAL PRIMARY KEY, user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, object_id INT NOT NULL REFERENCES objects(id) ON DELETE CASCADE, part TEXT NOT NULL)',
     'ALTER TABLE expenses ADD COLUMN IF NOT EXISTS no_receipt BOOLEAN NOT NULL DEFAULT FALSE'
   ]) await pool.query(s);
   /* Eski tartibda ruxsat berilgan zayavkani yuboruvchining o'zi sotib olardi: xaridor o'sha bo'lib qoladi */
@@ -665,6 +666,29 @@ app.get('/api/public', wrap(async (req, res) => {
   res.json({ app: APP_NAME, app_custom: APP_CUSTOM, firm: APP_NAME, reg_open: n > 0 });
 }));
 
+/* Pod-obyektlar: boshliq yozganlari + zayavka, ish va xarajatlarda ishlatilganlari */
+const usedParts = async fid => (await pool.query("SELECT object_id, part, count(*)::int AS n FROM (SELECT object_id, part FROM works WHERE firm_id=$1 AND part<>'' UNION ALL SELECT r.object_id, r.part FROM requests r JOIN objects o ON o.id=r.object_id WHERE o.firm_id=$1 AND r.part<>'' UNION ALL SELECT object_id, part FROM expenses WHERE firm_id=$1 AND part<>'') x GROUP BY object_id, part", [fid])).rows;
+const objParts = (o, used) => {
+  const defs = cleanParts(o.parts), mine = used.filter(x => Number(x.object_id) === o.id).sort((a, b) => b.n - a.n).map(x => x.part);
+  return { defs, all: mapUnion(defs, mine) };
+};
+/* Xodimning ish joylari (obyekt + pod-obyekt). Boshliq obyektdan olib qo'ysa, o'sha joy ham ko'rinmaydi */
+const PLACE_MAX = 20;
+const userPlaces = async (uid, fid) => (await pool.query('SELECT p.id, p.object_id, o.name AS object, p.part FROM user_places p JOIN objects o ON o.id=p.object_id JOIN user_objects x ON x.user_id=p.user_id AND x.object_id=p.object_id WHERE p.user_id=$1 AND o.firm_id=$2 ORDER BY p.id', [uid, fid])).rows;
+const addPlace = (uid, oid, part) => pool.query('INSERT INTO user_places(user_id,object_id,part) SELECT $1::int,$2::int,$3::text WHERE NOT EXISTS (SELECT 1 FROM user_places WHERE user_id=$1 AND object_id=$2 AND lower(part)=lower($3)) AND (SELECT count(*) FROM user_places WHERE user_id=$1) < ' + PLACE_MAX, [uid, oid, part]);
+
+/* Ro'yxatdan o'tishda: to'g'ri kod kiritilsa, o'sha firmaning obyektlari chiqadi. Kodsiz hech narsa ko'rinmaydi */
+app.post('/api/reg-places', wrap(async (req, res) => {
+  const ip = clientIp(req);
+  if (limited(ip)) return fail(req, res, 429, 'toomany');
+  const given = str((req.body || {}).code, 30).toLowerCase();
+  let fid = 0;
+  for (const c of (await pool.query("SELECT id,reg_code FROM firms WHERE reg_code<>''")).rows) if (safeEq(given, c.reg_code.toLowerCase())) fid = c.id;
+  if (!fid) { strike(ip); return bad(req, res, 'regcode'); }
+  const used = await usedParts(fid);
+  res.set('Cache-Control', 'no-store').json({ objects: (await pool.query('SELECT id,name,parts FROM objects WHERE firm_id=$1 ORDER BY id DESC', [fid])).rows.map(o => ({ id: o.id, name: o.name, parts: objParts(o, used).all })) });
+}));
+
 // Xodim o'zi ro'yxatdan o'tadi: login va parolni o'zi tanlaydi, boshliq bergan kodni kiritadi va o'zini prorab yoki brigadir deb tanlaydi.
 app.post('/api/register', wrap(async (req, res) => {
   const ip = clientIp(req);
@@ -687,6 +711,13 @@ app.post('/api/register', wrap(async (req, res) => {
   if (!loginOk(login)) return bad(req, res, 'login');
   if (!name) return bad(req, res, 'fullname');
   if (pass.length < 6 || pass.length > 100) return bad(req, res, 'passlen');
+  /* Ish joyi: obyekt va pod-obyekt. Tanlasa, o'sha obyektga biriktiriladi; boshliq keyin o'zgartira oladi */
+  let place = null;
+  if (b.object_id) {
+    const o = await objExists(b.object_id, firmId); if (!o) return bad(req, res, 'objreq');
+    const part = str(b.part, 60); if (!part) return bad(req, res, 'reqpart');
+    place = { id: o.id, name: o.name, part };
+  }
   let u;
   try {
     const r = await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role,firm_id,profession) VALUES($1,$2,$3,'',$4,$5,$6) RETURNING *",
@@ -694,8 +725,12 @@ app.post('/api/register', wrap(async (req, res) => {
     u = r.rows[0];
   } catch (e) { if (e.code === '23505') return bad(req, res, 'taken'); throw e; }
   regs.get(ip).n++;
+  if (place) {
+    await pool.query('INSERT INTO user_objects(user_id,object_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [u.id, place.id]);
+    await addPlace(u.id, place.id, place.part);
+  }
   const nf = (await pool.query('SELECT id,name FROM firms WHERE id=$1', [firmId])).rows[0];
-  await notify(await bossIds(), 'user_new', { uid: u.id, fid: firmId, firm: await firmTag(nf), by: name, sup: role === 'supply' });
+  await notify(await bossIds(), 'user_new', { uid: u.id, fid: firmId, firm: await firmTag(nf), by: name, sup: role === 'supply', object: place ? place.name : '', part: place ? place.part : '' });
   res.json({ token: sign(u.id), user: pub(u) });
 }));
 
@@ -757,8 +792,8 @@ const NT = {
     ru: d => `\u{1F4AC} ${d.by}: ${d.text}\n\u{1F4E6} ${iq(d)}\n\u{1F3D7} ${where(d)}`
   },
   user_new: {
-    uz: d => `\u{1F464} Yangi xodim: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nSnabjeniye' : `\nQaysi obyektda ishlashini belgilang`),
-    ru: d => `\u{1F464} Новый сотрудник: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nСнабжение' : `\nУкажите, на каком объекте он работает`)
+    uz: d => `\u{1F464} Yangi xodim: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nSnabjeniye' : '') + (d.object ? `\n\u{1F3D7} ${where(d)}` : d.sup ? '' : `\nQaysi obyektda ishlashini belgilang`),
+    ru: d => `\u{1F464} Новый сотрудник: ${d.by}` + (d.firm ? ` (${d.firm})` : '') + (d.sup ? '\nСнабжение' : '') + (d.object ? `\n\u{1F3D7} ${where(d)}` : d.sup ? '' : `\nУкажите, на каком объекте он работает`)
   },
   obj_assign: {
     uz: d => `\u{1F3D7} Siz obyektga biriktirildingiz: ${d.object}`,
@@ -823,13 +858,8 @@ app.get('/api/data', wrap(async (req, res) => {
   const me = req.user, boss = isMgr(me), L = langHdr(req);
   if (L && L !== me.lang) await pool.query('UPDATE users SET lang=$1 WHERE id=$2', [L, me.id]);
   const fid = req.fid, q = (sql, a) => pool.query(sql, a).then(r => r.rows);
-  /* Pod-obyektlar: boshliq yozganlari + zayavka, ish va xarajatlarda ishlatilganlari */
   const ob = await q('SELECT id,name,note,lat,lng,address,parts FROM objects WHERE firm_id=$1 ORDER BY id DESC', [fid]);
-  const used = await q("SELECT object_id, part, count(*)::int AS n FROM (SELECT object_id, part FROM works WHERE firm_id=$1 AND part<>'' UNION ALL SELECT r.object_id, r.part FROM requests r JOIN objects o ON o.id=r.object_id WHERE o.firm_id=$1 AND r.part<>'' UNION ALL SELECT object_id, part FROM expenses WHERE firm_id=$1 AND part<>'') x GROUP BY object_id, part", [fid]);
-  const partsOf = o => {
-    const defs = cleanParts(o.parts), mine = used.filter(x => Number(x.object_id) === o.id).sort((a, b) => b.n - a.n).map(x => x.part);
-    return { defs, all: mapUnion(defs, mine) };
-  };
+  const used = await usedParts(fid), partsOf = o => objParts(o, used);
   if (!boss) {
     /* Prorab va brigadir: faqat obyekt nomlari, o'zi yuborgan zayavkalar va unga topshirilgan xaridlar. Summa va holat yo'q */
     const mineReq = await q(REQ_SQL_OWN + ' WHERE o.firm_id=$1 AND r.user_id=$2 ORDER BY r.id DESC LIMIT 200', [fid, me.id]);
@@ -837,7 +867,7 @@ app.get('/api/data', wrap(async (req, res) => {
     await withMsgs(mineReq, fid); await withMsgs(tasks, fid);
     const my = await userObjs(me.id, fid);
     return res.json({ me: pub(me), app: APP_NAME, app_custom: APP_CUSTOM, firm: req.firm.name, firm_id: req.fid,
-      objects: ob.filter(o => my.includes(o.id)).map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), orphan: null,
+      objects: ob.filter(o => my.includes(o.id)).map(o => ({ id: o.id, name: o.name, parts: partsOf(o).all })), places: await userPlaces(me.id, fid), orphan: null,
       expenses: [], works: [], requests: mineReq, tasks, users: [], notifs: await notifList(me), tg_bot: !!BOT, tg_user: BOT_USER, stt: !!(await sttConf()) });
   }
   const ex = await pool.query(EXP_SQL + ' WHERE e.firm_id=$1 ORDER BY e.date DESC, e.id DESC LIMIT 3000', [fid]);
@@ -857,7 +887,8 @@ app.get('/api/data', wrap(async (req, res) => {
   out.work_pays = (await pool.query("SELECT id, object_id, work_id, title, who, amount::float8 AS amount, to_char(date,'YYYY-MM-DD') AS date, note, extract(epoch from created_at)*1000 AS ts FROM work_pay WHERE firm_id=$1 ORDER BY date DESC, id DESC LIMIT 5000", [fid])).rows;
   out.users = (await pool.query("SELECT id,login,full_name,position,profession,role,active FROM users WHERE firm_id=$1 OR role='boss' ORDER BY id", [fid])).rows.map(pub);
   const uo = (await pool.query('SELECT user_id, object_id FROM user_objects')).rows;
-  out.users.forEach(u => { u.objs = uo.filter(x => x.user_id === u.id).map(x => x.object_id); u.firm_id = u.role === 'boss' ? null : fid; });
+  const up = (await pool.query('SELECT p.user_id, p.object_id, p.part FROM user_places p JOIN user_objects x ON x.user_id=p.user_id AND x.object_id=p.object_id ORDER BY p.id')).rows;
+  out.users.forEach(u => { u.places = up.filter(x => x.user_id === u.id).map(x => ({ object_id: x.object_id, part: x.part })); u.objs = uo.filter(x => x.user_id === u.id).map(x => x.object_id); u.firm_id = u.role === 'boss' ? null : fid; });
   out.all_objects = (await pool.query('SELECT id,name,firm_id FROM objects ORDER BY id DESC')).rows;
   out.reg_code = req.firm.reg_code || '';
   out.stt = ((await sttConf()) || {}).provider || '';
@@ -1131,6 +1162,7 @@ app.post('/api/requests', need('foreman', 'worker', 'supply'), wrap(async (req, 
   if (!part && !voice) return bad(req, res, 'reqpart');
   if (!note && !voice) return bad(req, res, 'requse');
   const r = await pool.query('INSERT INTO requests(object_id,part,item,qty,note,user_id,voice) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [ob.id, part, item, qty, note, req.user.id, voice]);
+  if (b.save_place && part) await addPlace(req.user.id, ob.id, part);
   await notify(await bossIds(), 'req_new', { rid: r.rows[0].id, fid: req.fid, firm: await firmTag(req.firm), object: ob.name, part, item, qty, use: note, by: req.user.full_name });
   res.json({ id: r.rows[0].id });
 }));
@@ -1198,6 +1230,18 @@ app.delete('/api/requests/:id', need('boss'), wrap(async (req, res) => {
 app.put('/api/me', wrap(async (req, res) => {
   const name = str((req.body || {}).full_name, 80); if (!name) return bad(req, res, 'fullname');
   await pool.query('UPDATE users SET full_name=$1 WHERE id=$2', [name, req.user.id]); res.json({ ok: true });
+}));
+
+/* Xodim o'z ish joylarini qo'shadi va o'chiradi: faqat biriktirilgan obyektlari ichida */
+app.post('/api/places', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
+  const b = req.body || {}, part = str(b.part, 60), ob = await objExists(b.object_id, req.fid);
+  if (!ob) return bad(req, res, 'objreq');
+  if (!(await userObjs(req.user.id, req.fid)).includes(ob.id)) return fail(req, res, 403, 'objnot');
+  if (!part) return bad(req, res, 'reqpart');
+  await addPlace(req.user.id, ob.id, part); res.json({ ok: true });
+}));
+app.delete('/api/places/:id', need('foreman', 'worker', 'supply'), wrap(async (req, res) => {
+  await pool.query('DELETE FROM user_places WHERE id=$1 AND user_id=$2', [Number(req.params.id) || 0, req.user.id]); res.json({ ok: true });
 }));
 
 /* Xodimlar: faqat boshliq. Boshliq har qanday firmaning xodimini va boshqa boshliqlarni boshqaradi, boshqa firmaning prorabi/xodimiga tegmaydi */
