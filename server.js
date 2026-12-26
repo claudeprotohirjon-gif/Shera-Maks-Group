@@ -118,9 +118,11 @@ function checkPass(p, h) {
   const a = Buffer.from(k, 'hex'), b = crypto.scryptSync(p, s, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
+const DUMMY = hashPass(crypto.randomBytes(8).toString('hex')), TOK_MS = 30 * 864e5;
+const tokId = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const mac = body => crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
 function sign(uid) {
-  const body = Buffer.from(JSON.stringify({ uid, exp: Date.now() + 30 * 864e5 })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ uid, exp: Date.now() + TOK_MS })).toString('base64url');
   return body + '.' + mac(body);
 }
 function verify(t) {
@@ -429,7 +431,8 @@ function verifyDl(t) {
 }
 
 const tries = new Map();
-const clientIp = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim() || 'x';
+/* Haqiqiy manzil: nginx uni ro'yxat OXIRIGA qo'shadi. Boshidagilarni so'rov yuborgan odam o'zi yozishi mumkin, ularga ishonilmaydi */
+const clientIp = req => String(req.headers['x-forwarded-for'] || req.ip || '').split(',').pop().trim() || 'x';
 function limited(ip) {
   const now = Date.now(); let t = tries.get(ip);
   if (!t || now - t.at > 15 * 60e3) { t = { n: 0, at: now }; tries.set(ip, t); }
@@ -446,11 +449,13 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of tries) if (now 
 
 async function auth(req, res, next) {
   const h = req.headers.authorization || '';
-  const o = verify(h.startsWith('Bearer ') ? h.slice(7) : '');
+  const tk = h.startsWith('Bearer ') ? h.slice(7) : '', o = verify(tk);
   if (!o) return fail(req, res, 401, 'relogin');
   const r = await pool.query('SELECT * FROM users WHERE id=$1 AND active', [o.uid]);
   if (!r.rows[0]) return fail(req, res, 401, 'relogin');
-  req.user = r.rows[0];
+  /* Parol almashgach eski kirishlar yopiladi. Faqat parolni almashtirgan qurilma ichkarida qoladi */
+  if (o.exp - TOK_MS < Number(r.rows[0].tok_from) && tokId(tk) !== r.rows[0].tok_keep) return fail(req, res, 401, 'relogin');
+  req.user = r.rows[0]; req.tk = tk;
   /* Boshliq barcha firmalarni ko'radi: qaysi biri ochiq ekani X-Firm sarlavhasida keladi. Prorab va xodim faqat o'z firmasida */
   let f = null;
   if (req.user.role === 'boss') {
@@ -490,6 +495,8 @@ async function init() {
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS lang TEXT DEFAULT 'uz'");
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS profession TEXT DEFAULT ''");
   await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS tg_id BIGINT');
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS tok_from BIGINT NOT NULL DEFAULT 0');
+  await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS tok_keep TEXT NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS shop TEXT DEFAULT ''");
   await pool.query("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS address TEXT DEFAULT ''");
   await pool.query('ALTER TABLE expenses ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION');
@@ -595,7 +602,7 @@ async function init() {
     if (!okEnv) console.warn('BOSS_RESET: BOSS_LOGIN va BOSS_PASSWORD (kamida 6 belgi) kerak.');
     else {
       const ex = await pool.query('SELECT id FROM users WHERE login=$1', [l]);
-      if (ex.rows[0]) await pool.query("UPDATE users SET pass_hash=$1, role='boss', active=TRUE WHERE id=$2", [hashPass(p), ex.rows[0].id]);
+      if (ex.rows[0]) await pool.query("UPDATE users SET pass_hash=$1, role='boss', active=TRUE, tok_from=$3, tok_keep='' WHERE id=$2", [hashPass(p), ex.rows[0].id, Date.now()]);
       else await pool.query("INSERT INTO users(login,pass_hash,full_name,position,role) VALUES($1,$2,'Boshliq','Direktor','boss')", [l, hashPass(p)]);
       console.log("Boshliq paroli tiklandi. Login:", l, "| Endi Variables'dan BOSS_RESET ni o'chiring.");
     }
@@ -604,7 +611,12 @@ async function init() {
 
 /* ---------- API ---------- */
 const app = express();
-app.set('trust proxy', true);
+app.set('trust proxy', 1); app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'self' https://web.telegram.org; object-src 'none'; base-uri 'self'" });
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+  next();
+});
 app.use(express.json({ limit: '3mb' }));
 /* Jonli yangilanish: biror narsa o'zgarsa raqam oshadi, ochiq turgan ilovalar buni ko'rib o'zi yangilanadi */
 let REV = 0; const BOOT = Date.now().toString(36), curRev = () => BOOT + '-' + REV;
@@ -655,7 +667,7 @@ app.post('/api/login', wrap(async (req, res) => {
   const b = req.body || {};
   const r = await pool.query('SELECT * FROM users WHERE login=$1 AND active', [normLogin(b.login)]);
   const u = r.rows[0];
-  if (!u || !checkPass(String(b.password || '').slice(0, 200), u.pass_hash)) { strike(ip); return fail(req, res, 401, 'badlogin'); }
+  if (!checkPass(String(b.password || '').slice(0, 200), u ? u.pass_hash : DUMMY) || !u) { strike(ip); return fail(req, res, 401, 'badlogin'); }
   res.json({ token: sign(u.id), user: pub(u) });
 }));
 
@@ -1285,7 +1297,7 @@ app.put('/api/users/:id', need('boss'), wrap(async (req, res) => {
   if (b.role === 'boss') await pool.query('DELETE FROM user_objects WHERE user_id=$1', [id]);
   else if (Array.isArray(b.objs)) await setUserObjs(id, ufid, b.objs, req.user.full_name);
   else if (ufid !== tu.firm_id) await setUserObjs(id, ufid, [], req.user.full_name);
-  if (b.password) await pool.query('UPDATE users SET pass_hash=$1 WHERE id=$2', [hashPass(String(b.password)), id]);
+  if (b.password) await pool.query('UPDATE users SET pass_hash=$1, tok_from=$3, tok_keep=$4 WHERE id=$2', [hashPass(String(b.password)), id, Date.now(), id === req.user.id ? tokId(req.tk) : '']);
   res.json({ ok: true });
 }));
 app.delete('/api/users/:id', need('boss'), wrap(async (req, res) => {
@@ -1427,9 +1439,10 @@ app.post('/api/report/link', need('boss'), wrap(async (req, res) => {
 
 app.post('/api/password', wrap(async (req, res) => {
   const b = req.body || {}, np = String(b.new || '');
-  if (!checkPass(String(b.old || '').slice(0, 200), req.user.pass_hash)) return bad(req, res, 'oldpass');
+  if (limited('pw' + req.user.id)) return fail(req, res, 429, 'toomany');
+  if (!checkPass(String(b.old || '').slice(0, 200), req.user.pass_hash)) { strike('pw' + req.user.id); return bad(req, res, 'oldpass'); }
   if (np.length < 6 || np.length > 100) return bad(req, res, 'passlen');
-  await pool.query('UPDATE users SET pass_hash=$1 WHERE id=$2', [hashPass(np), req.user.id]); res.json({ ok: true });
+  await pool.query('UPDATE users SET pass_hash=$1, tok_from=$3, tok_keep=$4 WHERE id=$2', [hashPass(np), req.user.id, Date.now(), tokId(req.tk)]); res.json({ ok: true });
 }));
 app.put('/api/firm', need('boss'), wrap(async (req, res) => {
   const f = str((req.body || {}).firm, 60); if (!f) return bad(req, res, 'firm');
